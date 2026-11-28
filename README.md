@@ -15,7 +15,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/bledniyxvi/trueVK/releases/latest/download/trueVK-Setup-0.4.0.exe"><img src="https://img.shields.io/badge/Download-EXE-2ea44f?style=for-the-badge&amp;logo=github" alt="Скачать установщик" /></a>
+  <a href="https://github.com/bledniyxvi/trueVK/releases/latest/download/trueVK-Setup-0.4.1.exe"><img src="https://img.shields.io/badge/Download-EXE-2ea44f?style=for-the-badge&amp;logo=github" alt="Скачать установщик" /></a>
 </p>
 
 </div>
@@ -70,7 +70,7 @@
 | <kbd>←</kbd> / <kbd>→</kbd> | перемотка на 5 секунд назад / вперёд |
 | Медиаклавиши | play/pause, stop, следующий, предыдущий |
 
-## Что нового в 0.4.0
+## Что нового в 0.4.1
 
 - **Новый интерфейс.** Полностью обновлённый тёмный дизайн с подсветкой от цвета обложки текущего трека. Без анимаций: 0% CPU в простое и во время игры.
 - **Нижняя панель.** Белая кнопка Play/Pause, чистые векторные иконки Shuffle, Prev, Next и Repeat, полоса перемотки с превью времени при наведении и аккуратная регулировка громкости.
@@ -90,14 +90,14 @@
 
 ## Установка
 
-1. [Скачать `trueVK-Setup-0.4.0.exe`](https://github.com/bledniyxvi/trueVK/releases/latest/download/trueVK-Setup-0.4.0.exe) или зайти в [Releases](https://github.com/bledniyxvi/trueVK/releases).
+1. [Скачать `trueVK-Setup-0.4.1.exe`](https://github.com/bledniyxvi/trueVK/releases/latest/download/trueVK-Setup-0.4.1.exe) или зайти в [Releases](https://github.com/bledniyxvi/trueVK/releases).
 2. Запустить установщик — права администратора не нужны.
 3. По умолчанию программа ставится в `%LOCALAPPDATA%\Programs\trueVK`. Ярлык в меню «Пуск» создаётся всегда, ярлык на рабочем столе — по желанию.
 
 <details>
 <summary>SHA256 установщика</summary>
 
-`952E706AAE9AF6DF13B78E5836340FD2822DE10304472875544C5ACC426C7E42`
+`D6FC4358C92BF5C7DEA839AECCBAAF982E02B358CB3B43D2BDFB7D50F275572A`
 
 </details>
 
@@ -125,7 +125,7 @@ cargo build --release
 powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 
-Скрипт сам соберёт Release, создаст `installer\Output\trueVK-Setup-0.4.0.exe` и выведет его размер и SHA256.
+Скрипт сам соберёт Release, создаст `installer\Output\trueVK-Setup-0.4.1.exe` и выведет его размер и SHA256.
 
 <details>
 <summary>Структура проекта</summary>

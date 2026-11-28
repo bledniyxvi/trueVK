@@ -1008,6 +1008,7 @@ struct GuiAppImpl {
     queue_search_query: Option<String>,
 
     status: String,
+    status_expires_at: Option<Instant>,
     update_info: Option<updater::UpdateInfo>,
     update_check_manual: bool,
     update_downloading: bool,
@@ -1167,6 +1168,7 @@ impl GuiAppImpl {
             queue_search_query: None,
 
             status: if logged_in { String::new() } else { LOGIN_REQUIRED_TEXT.to_string() },
+            status_expires_at: None,
             update_info: None,
             update_check_manual: false,
             update_downloading: false,
@@ -1558,25 +1560,30 @@ impl GuiAppImpl {
     fn save_current_track(&mut self) {
         let Some(np) = self.now_playing.as_ref() else {
             self.status = SAVE_NO_TRACK_TEXT.to_string();
+            self.status_expires_at = None;
             return;
         };
         let Some(dir) = save_directory() else {
             self.status = SAVE_NO_DIR_TEXT.to_string();
+            self.status_expires_at = None;
             return;
         };
         let stem = sanitize_file_name(&format!("{} - {}", np.artist, np.title));
         let path = unique_save_path(&dir, &stem);
         if self.cmd_tx.send(PlayerCmd::SaveCurrent { path: path.clone() }).is_err() {
             self.status = SAVE_NO_TRACK_TEXT.to_string();
+            self.status_expires_at = None;
             return;
         }
         self.status = format!("{SAVE_SAVING_PREFIX}{}", path.display());
+        self.status_expires_at = None;
     }
 
     fn retry_recommendations_after_empty(&mut self) {
         self.rec_empty_retries = self.rec_empty_retries.saturating_add(1);
         if self.rec_empty_retries >= 3 {
             self.status = REC_NO_SUITABLE_TRACKS_TEXT.to_string();
+            self.status_expires_at = None;
             self.rec_status = REC_NO_SUITABLE_TRACKS_TEXT.to_string();
             self.now_playing = None;
             self.sync_tray_tooltip(theme::APP_NAME);
@@ -1619,6 +1626,7 @@ impl GuiAppImpl {
         self.active_tab = Tab::MyMusic;
         let _ = self.cmd_tx.send(PlayerCmd::Stop);
         self.status = message.unwrap_or_else(|| LOGIN_REQUIRED_TEXT.to_string());
+        self.status_expires_at = None;
     }
 fn set_queue_for_my_music(&mut self) {
         self.queue = self.tracks.clone();
@@ -1667,6 +1675,7 @@ fn set_queue_for_my_music(&mut self) {
         self.update_check_manual = manual;
         if manual {
             self.status = UPDATE_CHECKING_TEXT.to_string();
+            self.status_expires_at = None;
         }
         let tx = self.ui_evt_tx.clone();
         let ctx = self.egui_ctx.clone();
@@ -1686,6 +1695,7 @@ fn set_queue_for_my_music(&mut self) {
         self.update_downloading = true;
         self.update_check_manual = true;
         self.status = UPDATE_DOWNLOADING_TEXT.to_string();
+        self.status_expires_at = None;
         let tx = self.ui_evt_tx.clone();
         let ctx = self.egui_ctx.clone();
         std::thread::spawn(move || {
@@ -2132,6 +2142,7 @@ fn set_queue_for_my_music(&mut self) {
         if !self.logged_in || self.token.trim().is_empty() { return; }
         self.restored_track_pending = true;
         self.status = "\u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{043A}\u{0430}...".to_string();
+        self.status_expires_at = None;
         let token = self.token.clone();
         let ua = self.ua.clone();
         let tx = self.ui_evt_tx.clone();
@@ -2309,6 +2320,14 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             ctx.request_repaint();
         });
     }
+    fn set_transient_status(&mut self, msg: impl Into<String>, secs: u64) {
+        self.status = msg.into();
+        self.status_expires_at = Some(Instant::now() + Duration::from_secs(secs));
+    }
+    fn clear_status(&mut self) {
+        self.status.clear();
+        self.status_expires_at = None;
+    }
     fn handle_events(&mut self, ctx: &egui::Context) {
         let close_requested = ctx.input(|i| i.viewport().close_requested());
         if close_requested && !self.quit_requested {
@@ -2346,6 +2365,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                                 Err(e) => {
                                     crate::log_status_error(&format!("credentials: {e:#}"));
                                     self.status = CREDENTIALS_SAVE_ERROR_TEXT.to_string();
+                                    self.status_expires_at = None;
                                 }
                             }
                         }
@@ -2453,7 +2473,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     self.update_check_manual = false;
                     self.update_downloading = false;
                     if manual {
-                        self.status = format!("{}{}", UPDATE_AVAILABLE_PREFIX, info.version);
+                        self.set_transient_status(format!("{}{}", UPDATE_AVAILABLE_PREFIX, info.version), 5);
                     }
                     self.update_info = Some(info);
                 }
@@ -2463,7 +2483,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     self.update_downloading = false;
                     self.update_info = None;
                     if manual {
-                        self.status = UPDATE_UP_TO_DATE_TEXT.to_string();
+                        self.set_transient_status(UPDATE_UP_TO_DATE_TEXT, 4);
                     }
                 }
                 UiEvent::UpdateError(msg) => {
@@ -2473,7 +2493,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     if manual {
                         let safe = api::sanitize_output(&msg);
                         crate::log_status_error(&format!("update: {safe}"));
-                        self.status = safe;
+                        self.set_transient_status(safe, 5);
                     }
                 }
                 UiEvent::UpdateReadyToRestart => {
@@ -2525,7 +2545,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 }
                 UiEvent::RestoredTrackResolved { track } => {
                     self.restored_track_pending = false;
-                    self.status.clear();
+                    self.clear_status();
                     self.restored_track = Some(track.clone());
                     self.set_queue_for_my_music();
                     self.sync_shuffle_queue();
@@ -2538,6 +2558,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     self.restored_track = None;
                     crate::log_status_error(&msg);
                     self.status = msg;
+                    self.status_expires_at = None;
                 }                UiEvent::AddDone { track_id } => {
                     self.add_states.insert(track_id, AddState::Done);
                     self.refresh_my_music_after_add();
@@ -2549,6 +2570,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     } else {
                         self.add_states.insert(track_id, AddState::Error(msg.clone()));
                         self.status = msg;
+                        self.status_expires_at = None;
                     }
                 }
                 UiEvent::DeleteDone { track_id } => {
@@ -2563,6 +2585,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                         self.logout_to_login(Some(TOKEN_EXPIRED_TEXT.to_string()));
                     } else {
                         self.status = msg;
+                        self.status_expires_at = None;
                     }
                 }
                 UiEvent::MyUserId(id) => {
@@ -2590,9 +2613,11 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                         self.logout_to_login(Some(TOKEN_EXPIRED_TEXT.to_string()));
                     } else if tracks_error || !self.my_filter.trim().is_empty() {
                         self.status = FILTER_AUTOLOAD_ERROR_TEXT.to_string();
+                        self.status_expires_at = None;
                         if self.active_tab == Tab::MyMusic { self.my_status = FILTER_AUTOLOAD_ERROR_TEXT.to_string(); }
                     } else {
                         self.status = msg.clone();
+                        self.status_expires_at = None;
                         if self.active_tab == Tab::MyMusic { self.my_status = msg.clone(); }
                         if self.active_tab == Tab::Playlists {
                             if self.selected_playlist.is_some() { self.playlist_status = msg.clone(); } else { self.playlists_status = msg.clone(); }
@@ -2617,6 +2642,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     if !self.quit_requested && !self.player_channel_closed {
                         self.player_channel_closed = true;
                         self.status = PLAYER_CHANNEL_CLOSED_TEXT.to_string();
+                        self.status_expires_at = None;
                         crate::log_status_error("player channel closed");
                         ctx.request_repaint();
                     }
@@ -2627,6 +2653,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 PlayerEvent::Downloading { artist, title, generation } => {
                     self.current_gen = generation;
                     self.status = format!("{DOWNLOADING_PREFIX}{artist} - {title}");
+                    self.status_expires_at = None;
                     let tid = self.pending_play_track_id;
                     if let Some(tid) = tid {
                         let duration_secs = self.queue.iter().find(|t| TrackId::from_track(t) == tid)
@@ -2638,7 +2665,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 }
                                 PlayerEvent::Playing { artist, title, duration_secs, generation } => {
                     self.current_gen = generation;
-                    self.status = String::new();
+                    self.clear_status();
                     self.seek_drag = None;
                     let track_id = self.pending_play_track_id.take();
                     let tooltip = Self::tray_tooltip_for_track(&artist, &title);
@@ -2682,11 +2709,12 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 }
                 PlayerEvent::Volume(vol) => { self.volume = vol.clamp(0.0, 1.0); }
                 PlayerEvent::Saved { path } => {
-                    self.status = format!("{SAVE_DONE_PREFIX}{path}");
+                    self.set_transient_status(format!("{SAVE_DONE_PREFIX}{path}"), 5);
                 }
                 PlayerEvent::SaveError(msg) => {
                     crate::log_status_error(&msg);
                     self.status = msg;
+                    self.status_expires_at = None;
                 }
                 PlayerEvent::Error(msg) => {
                     self.pending_play_track_id = None;
@@ -2694,10 +2722,19 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     self.sync_tray_tooltip(theme::APP_NAME);
                     crate::log_status_error(&msg);
                     self.status = msg;
+                    self.status_expires_at = None;
                 }
             }
         }
         let minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
+        let now = Instant::now();
+        if let Some(exp) = self.status_expires_at {
+            if now >= exp {
+                self.clear_status();
+            } else if !self.window_hidden && !minimized {
+                ctx.request_repaint_after(exp - now);
+            }
+        }
         if !self.window_hidden && !minimized {
             if let Some(np) = self.now_playing.as_ref() {
                 if !np.paused {
@@ -2714,7 +2751,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             self.token = token;
             self.logged_in = true;
             self.login_input.clear();
-            self.status.clear();
+            self.clear_status();
             self.tracks.clear();
             self.tracks_version += 1;
             self.tracks_count = None;
@@ -2725,6 +2762,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             self.request_tracks_load();
         } else {
             self.status = TOKEN_NOT_FOUND_TEXT.to_string();
+            self.status_expires_at = None;
         }
     }
 
@@ -2789,6 +2827,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                                         .is_err()
                                     {
                                         self.status = BROWSER_OPEN_ERROR_TEXT.to_string();
+                                        self.status_expires_at = None;
                                     }
                                 }
                                 ui.add_space(button_gap);
