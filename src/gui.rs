@@ -3,6 +3,7 @@ use crate::covers;
 use crate::player::{PlayerCmd, PlayerEvent};
 use crate::storage;
 use crate::theme;
+use crate::updater;
 use eframe::egui;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState, hotkey::{Code, HotKey}};
 use tray_icon::{Icon as TrayIconImage, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent, menu::{Menu, MenuEvent, MenuItem}};
@@ -48,6 +49,12 @@ const REPEAT_LABEL: &str = "\u{041F}\u{043E}\u{0432}\u{0442}\u{043E}\u{0440}";
 const MUTE_TOOLTIP: &str = "\u{0412}\u{044B}\u{043A}\u{043B}\u{044E}\u{0447}\u{0438}\u{0442}\u{044C} \u{0437}\u{0432}\u{0443}\u{043A}";
 const UNMUTE_TOOLTIP: &str = "\u{0412}\u{043A}\u{043B}\u{044E}\u{0447}\u{0438}\u{0442}\u{044C} \u{0437}\u{0432}\u{0443}\u{043A}";
 const MENU_TOOLTIP: &str = "\u{041C}\u{0435}\u{043D}\u{044E}";
+const UPDATE_CHECK_LABEL: &str = "\u{041F}\u{0440}\u{043E}\u{0432}\u{0435}\u{0440}\u{0438}\u{0442}\u{044C} \u{043E}\u{0431}\u{043D}\u{043E}\u{0432}\u{043B}\u{0435}\u{043D}\u{0438}\u{044F}";
+const UPDATE_CHECKING_TEXT: &str = "\u{041F}\u{0440}\u{043E}\u{0432}\u{0435}\u{0440}\u{043A}\u{0430} \u{043E}\u{0431}\u{043D}\u{043E}\u{0432}\u{043B}\u{0435}\u{043D}\u{0438}\u{0439}...";
+const UPDATE_UP_TO_DATE_TEXT: &str = "\u{0423}\u{0441}\u{0442}\u{0430}\u{043D}\u{043E}\u{0432}\u{043B}\u{0435}\u{043D}\u{0430} \u{043F}\u{043E}\u{0441}\u{043B}\u{0435}\u{0434}\u{043D}\u{044F}\u{044F} \u{0432}\u{0435}\u{0440}\u{0441}\u{0438}\u{044F}";
+const UPDATE_AVAILABLE_PREFIX: &str = "\u{0414}\u{043E}\u{0441}\u{0442}\u{0443}\u{043F}\u{043D}\u{043E} \u{043E}\u{0431}\u{043D}\u{043E}\u{0432}\u{043B}\u{0435}\u{043D}\u{0438}\u{0435} ";
+const UPDATE_PILL_PREFIX: &str = "\u{041E}\u{0431}\u{043D}\u{043E}\u{0432}\u{0438}\u{0442}\u{044C} ";
+const UPDATE_DOWNLOADING_TEXT: &str = "\u{0417}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{043A}\u{0430}...";
 const LOGOUT_LABEL: &str = "\u{0412}\u{044B}\u{0439}\u{0442}\u{0438}";
 const FILTER_HINT: &str = "\u{041F}\u{043E}\u{0438}\u{0441}\u{043A} \u{043F}\u{043E} \u{043C}\u{043E}\u{0435}\u{0439} \u{043C}\u{0443}\u{0437}\u{044B}\u{043A}\u{0435}";
 const SEARCH_HINT: &str = "\u{041F}\u{043E}\u{0438}\u{0441}\u{043A} \u{0442}\u{0440}\u{0435}\u{043A}\u{043E}\u{0432} \u{0432} VK";
@@ -238,6 +245,22 @@ impl NowPlaying {
             pos = pos.min(dur as f64);
         }
         if pos < 0.0 { 0 } else { pos as u64 }
+    }
+
+    fn time_until_next_sec(&self) -> Duration {
+        let mut pos = self.base_secs;
+        if !self.paused {
+            if let Some(started) = self.started_at {
+                pos += started.elapsed().as_secs_f64();
+            }
+        }
+        if let Some(dur) = self.duration_secs {
+            if pos >= dur as f64 {
+                return Duration::from_secs(1);
+            }
+        }
+        let wait = (1.0 - pos.fract().clamp(0.0, 0.999_999)).max(0.02) + 0.015;
+        Duration::from_secs_f64(wait)
     }
 }
 
@@ -923,6 +946,10 @@ enum UiEvent {
     MyUserId(i64),
     LoadError { source: LoadErrorSource, msg: String, auth: bool },
     CoverLoaded { url: String, image: Option<egui::ColorImage>, dominant_color: Option<[u8; 3]> },
+    UpdateAvailable(updater::UpdateInfo),
+    UpdateCheckUpToDate,
+    UpdateError(String),
+    UpdateReadyToRestart,
 }
 struct GuiAppImpl {
     cmd_tx: Sender<PlayerCmd>,
@@ -981,6 +1008,9 @@ struct GuiAppImpl {
     queue_search_query: Option<String>,
 
     status: String,
+    update_info: Option<updater::UpdateInfo>,
+    update_check_manual: bool,
+    update_downloading: bool,
     now_playing: Option<NowPlaying>,
     volume: f32,
     volume_before_mute: Option<f32>,
@@ -1137,6 +1167,9 @@ impl GuiAppImpl {
             queue_search_query: None,
 
             status: if logged_in { String::new() } else { LOGIN_REQUIRED_TEXT.to_string() },
+            update_info: None,
+            update_check_manual: false,
+            update_downloading: false,
             now_playing: None,
             volume,
             volume_before_mute: None,
@@ -1198,6 +1231,8 @@ impl GuiAppImpl {
         let _ = app.cmd_tx.send(PlayerCmd::SetVolume(app.volume));
         app.register_media_hotkeys();
         app.build_tray();
+        #[cfg(not(test))]
+        app.spawn_update_check(false);
         if app.logged_in {
             app.load_cached_lists();
             app.request_tracks_load();
@@ -1615,6 +1650,53 @@ fn set_queue_for_my_music(&mut self) {
         self.queue_search_query = None;
     }
 
+    fn set_now_playing_loading(&mut self, artist: &str, title: &str, duration_secs: Option<u64>, tid: TrackId) {
+        self.now_playing = Some(NowPlaying {
+            artist: artist.to_string(),
+            title: title.to_string(),
+            base_secs: 0.0,
+            started_at: None,
+            duration_secs,
+            paused: true,
+            track_id: Some(tid),
+        });
+        self.seek_drag = None;
+    }
+
+    fn spawn_update_check(&mut self, manual: bool) {
+        self.update_check_manual = manual;
+        if manual {
+            self.status = UPDATE_CHECKING_TEXT.to_string();
+        }
+        let tx = self.ui_evt_tx.clone();
+        let ctx = self.egui_ctx.clone();
+        std::thread::spawn(move || {
+            match updater::check_latest_release(env!("CARGO_PKG_VERSION")) {
+                Ok(Some(info)) => { let _ = tx.send(UiEvent::UpdateAvailable(info)); }
+                Ok(None) => { let _ = tx.send(UiEvent::UpdateCheckUpToDate); }
+                Err(msg) => { let _ = tx.send(UiEvent::UpdateError(msg)); }
+            }
+            ctx.request_repaint();
+        });
+    }
+
+    fn start_update_download(&mut self) {
+        let Some(info) = self.update_info.clone() else { return; };
+        if self.update_downloading { return; }
+        self.update_downloading = true;
+        self.update_check_manual = true;
+        self.status = UPDATE_DOWNLOADING_TEXT.to_string();
+        let tx = self.ui_evt_tx.clone();
+        let ctx = self.egui_ctx.clone();
+        std::thread::spawn(move || {
+            match updater::download_and_launch_update(&info) {
+                Ok(()) => { let _ = tx.send(UiEvent::UpdateReadyToRestart); }
+                Err(msg) => { let _ = tx.send(UiEvent::UpdateError(msg)); }
+            }
+            ctx.request_repaint();
+        });
+    }
+
     fn play_from_list(&mut self, source: QueueSource, index: usize) {
         let tracks = match source {
             QueueSource::MyMusic => self.tracks.clone(),
@@ -1647,6 +1729,7 @@ fn set_queue_for_my_music(&mut self) {
         self.sync_shuffle_queue();
         self.mark_shuffle_played(tid);
         self.pending_play_track_id = Some(tid);
+        self.set_now_playing_loading(&track.artist, &track.title, track.duration_secs, tid);
         let _ = self.cmd_tx.send(PlayerCmd::PlayTrack { track });
     }
 
@@ -1656,6 +1739,7 @@ fn set_queue_for_my_music(&mut self) {
         if !track.is_playable() { return; }
         self.rec_empty_retries = 0;
         self.pending_play_track_id = Some(track_id);
+        self.set_now_playing_loading(&track.artist, &track.title, track.duration_secs, track_id);
         let _ = self.cmd_tx.send(PlayerCmd::PlayTrack { track });
     }
 
@@ -2364,6 +2448,41 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                         None => self.cover_cache.mark_failed(&url),
                     }
                 }
+                UiEvent::UpdateAvailable(info) => {
+                    let manual = self.update_check_manual;
+                    self.update_check_manual = false;
+                    self.update_downloading = false;
+                    if manual {
+                        self.status = format!("{}{}", UPDATE_AVAILABLE_PREFIX, info.version);
+                    }
+                    self.update_info = Some(info);
+                }
+                UiEvent::UpdateCheckUpToDate => {
+                    let manual = self.update_check_manual;
+                    self.update_check_manual = false;
+                    self.update_downloading = false;
+                    self.update_info = None;
+                    if manual {
+                        self.status = UPDATE_UP_TO_DATE_TEXT.to_string();
+                    }
+                }
+                UiEvent::UpdateError(msg) => {
+                    let manual = self.update_check_manual;
+                    self.update_check_manual = false;
+                    self.update_downloading = false;
+                    if manual {
+                        let safe = api::sanitize_output(&msg);
+                        crate::log_status_error(&format!("update: {safe}"));
+                        self.status = safe;
+                    }
+                }
+                UiEvent::UpdateReadyToRestart => {
+                    self.quit_requested = true;
+                    self.persist_window_geometry(ctx);
+                    let _ = self.cmd_tx.send(PlayerCmd::Shutdown);
+                    self._tray_icon.take();
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
                 UiEvent::MediaKey(kind) => {
                     self.handle_media_hotkey(kind);
                 }
@@ -2508,6 +2627,14 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 PlayerEvent::Downloading { artist, title, generation } => {
                     self.current_gen = generation;
                     self.status = format!("{DOWNLOADING_PREFIX}{artist} - {title}");
+                    let tid = self.pending_play_track_id;
+                    if let Some(tid) = tid {
+                        let duration_secs = self.queue.iter().find(|t| TrackId::from_track(t) == tid)
+                            .or_else(|| self.tracks.iter().find(|t| TrackId::from_track(t) == tid))
+                            .or_else(|| self.restored_track.as_ref().filter(|t| TrackId::from_track(t) == tid))
+                            .and_then(|t| t.duration_secs);
+                        self.set_now_playing_loading(&artist, &title, duration_secs, tid);
+                    }
                 }
                                 PlayerEvent::Playing { artist, title, duration_secs, generation } => {
                     self.current_gen = generation;
@@ -2571,8 +2698,12 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             }
         }
         let minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
-        if !self.window_hidden && !minimized && self.now_playing.as_ref().map(|np| !np.paused).unwrap_or(false) {
-            ctx.request_repaint_after(Duration::from_secs(1));
+        if !self.window_hidden && !minimized {
+            if let Some(np) = self.now_playing.as_ref() {
+                if !np.paused {
+                    ctx.request_repaint_after(np.time_until_next_sec());
+                }
+            }
         }
     }
     fn login_now(&mut self) {
@@ -3572,8 +3703,26 @@ impl eframe::App for GuiAppImpl {
             }
 
             let mut logout_clicked = false;
+            let mut check_updates_clicked = false;
+            let menu_center_x = top_rect.max.x - 20.0;
+            let update_label = if self.update_downloading {
+                Some(UPDATE_DOWNLOADING_TEXT.to_string())
+            } else {
+                self.update_info.as_ref().map(|info| format!("{}{}", UPDATE_PILL_PREFIX, info.version))
+            };
+            let mut update_clicked = false;
+            if let Some(label) = update_label {
+                let pill_font = theme::semibold_font(11.0);
+                let pill_w = measure_label_width(ui, &label, pill_font) + 20.0;
+                let pill_center_x = menu_center_x - TOP_MENU_SIZE * 0.5 - 10.0 - pill_w * 0.5;
+                let pill_rect = egui::Rect::from_center_size(
+                    egui::pos2(pill_center_x, top_rect.center().y),
+                    egui::vec2(pill_w, 22.0),
+                );
+                update_clicked = primary_pill_button(ui, pill_rect, "top.update", &label) && !self.update_downloading;
+            }
             let menu_rect = egui::Rect::from_center_size(
-                egui::pos2(top_rect.max.x - 20.0, top_rect.center().y),
+                egui::pos2(menu_center_x, top_rect.center().y),
                 egui::vec2(TOP_MENU_SIZE, TOP_MENU_SIZE),
             );
             let menu_resp = ui.interact(menu_rect, ui.make_persistent_id("top.menu"), egui::Sense::click());
@@ -3585,11 +3734,21 @@ impl eframe::App for GuiAppImpl {
             egui::Popup::menu(&menu_resp)
                 .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
                 .show(|ui| {
+                    if ui.button(UPDATE_CHECK_LABEL).clicked() {
+                        ui.close();
+                        check_updates_clicked = true;
+                    }
                     if ui.button(LOGOUT_LABEL).clicked() {
                         ui.close();
                         logout_clicked = true;
                     }
                 });
+            if check_updates_clicked {
+                self.spawn_update_check(true);
+            }
+            if update_clicked {
+                self.start_update_download();
+            }
             if logout_clicked {
                 self.logout_to_login(None);
             }

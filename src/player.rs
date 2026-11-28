@@ -318,9 +318,6 @@ fn worker_loop(
             }
             PlayerCmd::PlayTrack { track } => {
                 if let Some(s) = state.take() {
-                    if !s.paused {
-                        fade_out(&s.player, s.player.volume());
-                    }
                     s.stop();
                 }
                 if let Some(task) = download_task.take() {
@@ -444,6 +441,7 @@ fn play_bytes(
     player.set_volume(0.0);
     let decoder = make_decoder(Arc::clone(&bytes))?;
     player.append(decoder);
+    player.play();
 
     send_evt(
         evt_tx,

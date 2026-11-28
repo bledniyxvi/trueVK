@@ -15,6 +15,7 @@ mod gui;
 mod player;
 mod storage;
 mod theme;
+mod updater;
 
 const CRASH_LOG_MAX_BYTES: u64 = 200 * 1024;
 const FPS_LOG_MAX_BYTES: u64 = 100 * 1024;
