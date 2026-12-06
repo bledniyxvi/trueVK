@@ -58,6 +58,7 @@ const UPDATE_DOWNLOADING_TEXT: &str = "\u{0417}\u{0430}\u{0433}\u{0440}\u{0443}\
 const LOGOUT_LABEL: &str = "\u{0412}\u{044B}\u{0439}\u{0442}\u{0438}";
 const FILTER_HINT: &str = "\u{041F}\u{043E}\u{0438}\u{0441}\u{043A} \u{043F}\u{043E} \u{043C}\u{043E}\u{0435}\u{0439} \u{043C}\u{0443}\u{0437}\u{044B}\u{043A}\u{0435}";
 const SEARCH_HINT: &str = "\u{041F}\u{043E}\u{0438}\u{0441}\u{043A} \u{0442}\u{0440}\u{0435}\u{043A}\u{043E}\u{0432} \u{0432} VK";
+const JUMP_TO_CURRENT_TOOLTIP: &str = "\u{041F}\u{0435}\u{0440}\u{0435}\u{0439}\u{0442}\u{0438} \u{043A} \u{0442}\u{0435}\u{043A}\u{0443}\u{0449}\u{0435}\u{043C}\u{0443} \u{0442}\u{0440}\u{0435}\u{043A}\u{0443}";
 
 fn tracks_word(n: u64) -> &'static str {
     let mod10 = n % 10;
@@ -1048,6 +1049,8 @@ struct GuiAppImpl {
     tracks_version: u64,
     my_filter_cache: Vec<usize>,
     my_filter_cache_key: (u64, String),
+    scroll_to_track_idx: Option<usize>,
+    pending_jump: Option<TrackId>,
     repeat_mode: RepeatMode,
     shuffle: bool,
     shuffle_played: HashSet<TrackId>,
@@ -1219,6 +1222,8 @@ impl GuiAppImpl {
             tracks_version: 0,
             my_filter_cache: Vec::new(),
             my_filter_cache_key: (u64::MAX, String::new()),
+            scroll_to_track_idx: None,
+            pending_jump: None,
             repeat_mode: RepeatMode::from_str(&storage::load_repeat()),
             shuffle,
             shuffle_played: HashSet::new(),
@@ -2066,14 +2071,132 @@ fn set_queue_for_my_music(&mut self) {
     }
 
     fn refresh_my_filter_cache(&mut self) {
-        let q = self.my_filter.trim().to_lowercase();
-        if self.my_filter_cache_key == (self.tracks_version, q.clone()) { return; }
+        let query = self.my_filter.trim();
+        if self.my_filter_cache_key.0 == self.tracks_version && self.my_filter_cache_key.1 == query { return; }
+        let q = query.to_lowercase();
         self.my_filter_cache = self.tracks.iter().enumerate().filter(|(_, t)| {
             if q.is_empty() { return true; }
             let hay = format!("{} - {}", t.artist, t.title).to_lowercase();
             hay.contains(&q)
         }).map(|(i, _)| i).collect();
-        self.my_filter_cache_key = (self.tracks_version, q);
+        self.my_filter_cache_key = (self.tracks_version, query.to_string());
+    }
+
+    fn clear_my_filter(&mut self) {
+        if self.my_filter.is_empty() { return; }
+        self.my_filter.clear();
+        self.filter_autoload_stopped = false;
+        self.my_status.clear();
+        self.sync_shuffle_queue();
+    }
+
+    fn take_scroll_offset(&mut self, viewport_h: f32, row_pitch: f32) -> Option<f32> {
+        let idx = self.scroll_to_track_idx.take()?;
+        Some((idx as f32 * row_pitch - viewport_h * 0.5 + row_pitch * 0.5).max(0.0))
+    }
+
+    fn track_list_scroll(&mut self, ui: &egui::Ui, row_h: f32) -> egui::ScrollArea {
+        let row_pitch = row_h + ui.spacing().item_spacing.y;
+        let mut sa = egui::ScrollArea::vertical().auto_shrink([false, false]);
+        if let Some(y) = self.take_scroll_offset(ui.available_height(), row_pitch) {
+            sa = sa.vertical_scroll_offset(y);
+        }
+        sa
+    }
+
+    fn resolve_pending_jump(&mut self) {
+        let Some(tid) = self.pending_jump else { return; };
+        if self.now_playing.as_ref().and_then(|np| np.track_id) != Some(tid) {
+            self.pending_jump = None;
+            return;
+        }
+        let hit = |list: &[Track]| list.iter().position(|t| TrackId::from_track(t) == tid);
+        let idx = match self.active_tab {
+            Tab::MyMusic => {
+                if self.my_filter.trim().is_empty() {
+                    hit(&self.tracks)
+                } else {
+                    self.refresh_my_filter_cache();
+                    self.my_filter_cache.iter().position(|&i| self.tracks.get(i).map(TrackId::from_track) == Some(tid))
+                }
+            }
+            Tab::Playlists => {
+                if self.selected_playlist.is_some() { hit(&self.playlist_tracks) } else { None }
+            }
+            Tab::Search => hit(&self.search_tracks),
+            Tab::Recommendations => hit(&self.rec_tracks),
+        };
+        if let Some(i) = idx {
+            self.pending_jump = None;
+            self.scroll_to_track_idx = Some(i);
+            return;
+        }
+        let still_loading = match self.active_tab {
+            Tab::MyMusic => self.loading_tracks || self.tracks_count.is_none(),
+            Tab::Playlists => self.loading_playlist_tracks || self.playlist_tracks_count.is_none(),
+            Tab::Search => self.loading_search,
+            Tab::Recommendations => self.rec_loading,
+        };
+        if !still_loading { self.pending_jump = None; }
+    }
+
+    fn jump_to_current_track(&mut self) {
+        let Some(tid) = self.now_playing.as_ref().and_then(|np| np.track_id) else { return; };
+        let hit = |list: &[Track]| list.iter().position(|t| TrackId::from_track(t) == tid);
+        let visible = match self.active_tab {
+            Tab::MyMusic => {
+                if self.my_filter.trim().is_empty() {
+                    hit(&self.tracks)
+                } else {
+                    self.refresh_my_filter_cache();
+                    self.my_filter_cache.iter().position(|&i| self.tracks.get(i).map(TrackId::from_track) == Some(tid))
+                }
+            }
+            Tab::Playlists => {
+                if self.selected_playlist.is_some() { hit(&self.playlist_tracks) } else { None }
+            }
+            Tab::Search => hit(&self.search_tracks),
+            Tab::Recommendations => hit(&self.rec_tracks),
+        };
+        if let Some(i) = visible {
+            self.scroll_to_track_idx = Some(i);
+            return;
+        }
+        if self.active_tab == Tab::MyMusic && !self.my_filter.trim().is_empty() {
+            if let Some(i) = hit(&self.tracks) {
+                self.clear_my_filter();
+                self.scroll_to_track_idx = Some(i);
+                return;
+            }
+        }
+        match self.queue_source {
+            QueueSource::MyMusic => {
+                if let Some(i) = hit(&self.tracks) {
+                    self.clear_my_filter();
+                    self.active_tab = Tab::MyMusic;
+                    self.scroll_to_track_idx = Some(i);
+                }
+            }
+            QueueSource::Playlist => {
+                let Some(qp) = self.queue_playlist else { return; };
+                let Some(pidx) = self.playlists.iter().position(|p| (p.owner_id, p.id) == qp) else { return; };
+                if self.selected_playlist != Some(pidx) { self.open_playlist(pidx); }
+                self.active_tab = Tab::Playlists;
+                if let Some(i) = hit(&self.playlist_tracks) {
+                    self.scroll_to_track_idx = Some(i);
+                } else {
+                    self.pending_jump = Some(tid);
+                }
+            }
+            QueueSource::Search => {
+                self.active_tab = Tab::Search;
+                if let Some(i) = hit(&self.search_tracks) { self.scroll_to_track_idx = Some(i); }
+            }
+            QueueSource::Recommendations => {
+                self.active_tab = Tab::Recommendations;
+                if let Some(i) = hit(&self.rec_tracks) { self.scroll_to_track_idx = Some(i); }
+            }
+        }
     }
 
     fn build_tray(&mut self) {
@@ -2916,25 +3039,13 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         text_ui.add(egui::Label::new(egui::RichText::new(text.to_owned()).size(11.0).color(color)).selectable(false).truncate());
     }
 
-    fn row_track(&self, source: QueueSource, i: usize) -> Option<Track> {
-        let src = match source {
+    fn list_track(&self, source: QueueSource, i: usize) -> Option<&Track> {
+        match source {
             QueueSource::MyMusic => self.tracks.get(i),
             QueueSource::Playlist => self.playlist_tracks.get(i),
             QueueSource::Search => self.search_tracks.get(i),
             QueueSource::Recommendations => self.rec_tracks.get(i),
-        }?;
-        Some(Track {
-            owner_id: src.owner_id,
-            id: src.id,
-            access_key: src.access_key.clone(),
-            artist: src.artist.clone(),
-            title: src.title.clone(),
-            duration_secs: src.duration_secs,
-            url: src.url.clone(),
-            audio_streams: None,
-            cover_small: src.cover_small.clone(),
-            cover_medium: src.cover_medium.clone(),
-        })
+        }
     }
 
     fn request_cover(&mut self, url: Option<&str>) {
@@ -3011,8 +3122,8 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
     }
 
     fn render_track_row(&mut self, ui: &mut egui::Ui, i: usize, width: f32, row_h: f32, source: QueueSource, playing_in_this_list: bool) {
-        let Some(track) = self.row_track(source, i) else { return; };
-        let track_id = TrackId::from_track(&track);
+        let Some(track) = self.list_track(source, i) else { return; };
+        let track_id = TrackId::from_track(track);
         let tid = track_id;
         let playable = track.is_playable();
         let dur = track.duration_secs.map(api::format_mm_ss).unwrap_or_else(|| "--:--".to_string());
@@ -3098,7 +3209,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
 
         let mut action_ui = ui.new_child(egui::UiBuilder::new().max_rect(action_rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
         action_ui.set_min_height(card_rect.height());
-        let action_clicked = self.render_track_action(&mut action_ui, &track, source, &tid, &resp, pointer_over_row || delete_confirm);
+        let action_clicked = self.render_track_action(&mut action_ui, source, i, &tid, &resp, pointer_over_row || delete_confirm);
         if !action_clicked && resp.clicked() {
             self.selected_index = Some(i);
             if playable {
@@ -3118,15 +3229,19 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         });
     }
 
-    fn render_track_action(&mut self, ui: &mut egui::Ui, track: &Track, source: QueueSource, tid: &TrackId, row_resp: &egui::Response, visible: bool) -> bool {
+    fn render_track_action(&mut self, ui: &mut egui::Ui, source: QueueSource, i: usize, tid: &TrackId, row_resp: &egui::Response, visible: bool) -> bool {
         match source {
-            QueueSource::MyMusic => self.render_delete_action(ui, track, tid, row_resp, visible),
-            QueueSource::Playlist | QueueSource::Search | QueueSource::Recommendations => self.render_add_action(ui, track, tid, visible),
+            QueueSource::MyMusic => self.render_delete_action(ui, i, tid, row_resp, visible),
+            QueueSource::Playlist | QueueSource::Search | QueueSource::Recommendations => self.render_add_action(ui, source, i, tid, visible),
         }
     }
 
-    fn render_add_action(&mut self, ui: &mut egui::Ui, track: &Track, tid: &TrackId, visible: bool) -> bool {
-        if !visible || self.track_is_mine(track) { return false; }
+    fn render_add_action(&mut self, ui: &mut egui::Ui, source: QueueSource, i: usize, tid: &TrackId, visible: bool) -> bool {
+        let mine = match self.list_track(source, i) {
+            Some(track) => self.track_is_mine(track),
+            None => true,
+        };
+        if !visible || mine { return false; }
         let state = self.add_states.get(tid).cloned().unwrap_or(AddState::Idle);
         match state {
             AddState::Running => {
@@ -3153,7 +3268,9 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 ui.painter().line_segment([center - egui::vec2(0.0, r), center + egui::vec2(0.0, r)], egui::Stroke::new(1.5, color));
                 let resp = resp.on_hover_text(ADD_TRACK_TOOLTIP);
                 if resp.clicked() {
-                    self.start_add_track(track.clone());
+                    if let Some(track) = self.list_track(source, i).cloned() {
+                        self.start_add_track(track);
+                    }
                     return true;
                 }
                 false
@@ -3170,7 +3287,9 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 ui.painter().line_segment([center - egui::vec2(0.0, r), center + egui::vec2(0.0, r)], egui::Stroke::new(1.5, color));
                 let resp = resp.on_hover_text(format!("{}\n{}", ADD_TRACK_TOOLTIP, msg));
                 if resp.clicked() {
-                    self.start_add_track(track.clone());
+                    if let Some(track) = self.list_track(source, i).cloned() {
+                        self.start_add_track(track);
+                    }
                     return true;
                 }
                 false
@@ -3178,7 +3297,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         }
     }
 
-    fn render_delete_action(&mut self, ui: &mut egui::Ui, track: &Track, tid: &TrackId, row_resp: &egui::Response, visible: bool) -> bool {
+    fn render_delete_action(&mut self, ui: &mut egui::Ui, i: usize, tid: &TrackId, row_resp: &egui::Response, visible: bool) -> bool {
         let state = self.delete_states.get(tid).cloned().unwrap_or(DeleteState::Idle);
         match state {
             DeleteState::Idle => {
@@ -3212,7 +3331,9 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 ui.add(egui::Label::new(egui::RichText::new(format!("{}?", REMOVE_TRACK_TOOLTIP)).font(theme::semibold_font(13.0))).selectable(false));
                 if yes.clicked() {
                     clicked_any = true;
-                    self.start_delete_track(track.clone());
+                    if let Some(track) = self.tracks.get(i).cloned() {
+                        self.start_delete_track(track);
+                    }
                 }
                 if no.clicked() {
                     clicked_any = true;
@@ -3516,6 +3637,18 @@ impl eframe::App for GuiAppImpl {
                 );
                 let mut left_ui = ui.new_child(egui::UiBuilder::new().max_rect(text_rect).layout(egui::Layout::top_down(egui::Align::LEFT)));
                 left_ui.spacing_mut().item_spacing.y = 2.0;
+                let has_track = self.now_playing.as_ref().map(|np| np.track_id.is_some()).unwrap_or(false);
+                if has_track {
+                    let jump_rect = egui::Rect::from_min_max(cover_rect.min, egui::pos2(text_rect.max.x, cover_rect.max.y));
+                    let jump_resp = ui.interact(jump_rect, ui.make_persistent_id("bottom.jump"), egui::Sense::click());
+                    let jump_resp = jump_resp.on_hover_text(JUMP_TO_CURRENT_TOOLTIP);
+                    if jump_resp.hovered() {
+                        jump_resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
+                    }
+                    if jump_resp.clicked() {
+                        self.jump_to_current_track();
+                    }
+                }
                 if !title.is_empty() {
                     left_ui.add(
                         egui::Label::new(
@@ -3793,6 +3926,7 @@ impl eframe::App for GuiAppImpl {
             }
 
             let row_h = TRACK_ROW_HEIGHT;
+            self.resolve_pending_jump();
             match self.active_tab {
                 Tab::MyMusic => {
                     let my_status_error = status_is_error(&self.my_status);
@@ -3854,7 +3988,8 @@ impl eframe::App for GuiAppImpl {
                     } else if library_empty && !self.loading_tracks && !my_status_error {
                         draw_empty_state(ui, list_rect, EMPTY_MY_MUSIC_MAIN, Some(EMPTY_MY_MUSIC_SUB));
                     } else {
-                        egui::ScrollArea::vertical().auto_shrink([false, false]).show_rows(ui, row_h, total, |ui, range| {
+                        let scroll = self.track_list_scroll(ui, row_h);
+                        scroll.show_rows(ui, row_h, total, |ui, range| {
                             let width = ui.available_width();
                             for row in range.clone() {
                                 let index = if filter_active { self.my_filter_cache.get(row).copied() } else if row < self.tracks.len() { Some(row) } else { None };
@@ -3895,7 +4030,8 @@ impl eframe::App for GuiAppImpl {
                             if first_page && !playlist_status_error {
                                 draw_skeleton_rows(ui, list_rect, row_h);
                             } else {
-                                egui::ScrollArea::vertical().auto_shrink([false, false]).show_rows(ui, row_h, total, |ui, range| {
+                                let scroll = self.track_list_scroll(ui, row_h);
+                                scroll.show_rows(ui, row_h, total, |ui, range| {
                                     let width = ui.available_width();
                                     for i in range.clone() {
                                         if i >= self.playlist_tracks.len() {
@@ -3935,7 +4071,9 @@ impl eframe::App for GuiAppImpl {
                                         if !self.loading_playlists { self.request_playlists_load(); }
                                         continue;
                                     }
-                                    let pl = self.playlists[i].clone();
+                                    let pl_title = self.playlists[i].title.clone();
+                                    let pl_cover = self.playlists[i].cover_small.clone();
+                                    let pl_count = self.playlists[i].count;
                                     let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, row_h), egui::Sense::click());
                                     let card_rect = rect.shrink2(egui::vec2(LIST_SIDE_INSET, 2.0));
                                     let corner = egui::CornerRadius::same(8);
@@ -3947,8 +4085,8 @@ impl eframe::App for GuiAppImpl {
                                         egui::pos2(card_rect.min.x + 12.0 + cover_size * 0.5, card_rect.center().y),
                                         egui::vec2(cover_size, cover_size),
                                     );
-                                    self.paint_cover(ui, cover_rect, pl.cover_small.as_deref(), false);
-                                    let c = pl.count.unwrap_or(0);
+                                    self.paint_cover(ui, cover_rect, pl_cover.as_deref(), false);
+                                    let c = pl_count.unwrap_or(0);
                                     let count_txt = format!("{} {}", c, tracks_word(c));
                                     let count_font = egui::FontId::proportional(12.0);
                                     let count_w = measure_label_width(ui, &count_txt, count_font.clone());
@@ -3963,7 +4101,7 @@ impl eframe::App for GuiAppImpl {
                                     let mut title_ui = ui.new_child(egui::UiBuilder::new().max_rect(title_rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
                                     title_ui.add(
                                         egui::Label::new(
-                                            egui::RichText::new(pl.title)
+                                            egui::RichText::new(pl_title)
                                                 .font(theme::semibold_font(13.5))
                                                 .color(theme::TEXT),
                                         )
@@ -4023,7 +4161,8 @@ impl eframe::App for GuiAppImpl {
                     } else if no_results {
                         draw_empty_state(ui, list_rect, EMPTY_SEARCH_NONE_MAIN, Some(EMPTY_SEARCH_NONE_SUB));
                     } else {
-                        egui::ScrollArea::vertical().auto_shrink([false, false]).show_rows(ui, row_h, total, |ui, range| {
+                        let scroll = self.track_list_scroll(ui, row_h);
+                        scroll.show_rows(ui, row_h, total, |ui, range| {
                             let width = ui.available_width();
                             for i in range.clone() {
                                 if i >= self.search_tracks.len() {
@@ -4071,7 +4210,8 @@ impl eframe::App for GuiAppImpl {
                         draw_empty_state(ui, list_rect, EMPTY_REC_NO_MORE_MAIN, Some(EMPTY_REC_NO_MORE_SUB));
                     } else {
                         let total = self.rec_tracks.len();
-                        egui::ScrollArea::vertical().auto_shrink([false, false]).show_rows(ui, row_h, total, |ui, range| {
+                        let scroll = self.track_list_scroll(ui, row_h);
+                        scroll.show_rows(ui, row_h, total, |ui, range| {
                             let width = ui.available_width();
                             for i in range.clone() {
                                 let playing_here = playing_tid == self.rec_tracks.get(i).map(TrackId::from_track);

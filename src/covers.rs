@@ -3,7 +3,7 @@ use image::{GenericImageView, RgbaImage};
 use std::collections::{HashMap, VecDeque};
 use std::time::Duration;
 
-const COVER_MAX_DIM: u32 = 512;
+const COVER_MAX_DIM: u32 = 128;
 const COVER_TIMEOUT_SECS: u64 = 10;
 
 pub fn build_client(user_agent: &str) -> Option<reqwest::blocking::Client> {
@@ -82,10 +82,16 @@ pub fn load_cover(client: &reqwest::blocking::Client, url: &str) -> Option<(egui
     let bytes = response.bytes().ok()?;
     let decoded = image::load_from_memory(&bytes).ok()?;
     let (width, height) = decoded.dimensions();
-    if width == 0 || height == 0 || width > COVER_MAX_DIM || height > COVER_MAX_DIM {
+    if width == 0 || height == 0 {
         return None;
     }
+    let decoded = if width > COVER_MAX_DIM || height > COVER_MAX_DIM {
+        decoded.resize(COVER_MAX_DIM, COVER_MAX_DIM, image::imageops::FilterType::Triangle)
+    } else {
+        decoded
+    };
     let rgba = decoded.to_rgba8();
+    let (width, height) = rgba.dimensions();
     let color = compute_dominant_color_from_rgba(&rgba);
     Some((
         egui::ColorImage::from_rgba_unmultiplied([width as usize, height as usize], rgba.as_raw()),
