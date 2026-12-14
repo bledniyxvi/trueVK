@@ -3055,9 +3055,9 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         let Some(url) = url else { return; };
         let url = url.trim();
         if url.is_empty() || self.window_hidden { return; }
+        if !self.cover_cache.needs_request(url) { return; }
         let minimized = self.egui_ctx.input(|i| i.viewport().minimized.unwrap_or(false));
         if minimized { return; }
-        if !self.cover_cache.needs_request(url) { return; }
         self.cover_cache.mark_loading(url);
         let _ = self.cover_tx.send(url.to_string());
     }
