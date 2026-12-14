@@ -13,6 +13,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const UPDATE_ERROR_PREFIX: &str = "\u{041E}\u{0448}\u{0438}\u{0431}\u{043A}\u{0430} \u{043E}\u{0431}\u{043D}\u{043E}\u{0432}\u{043B}\u{0435}\u{043D}\u{0438}\u{044F}: ";
 const NO_WRITE_PREFIX: &str = "\u{041D}\u{0435}\u{0442} \u{043F}\u{0440}\u{0430}\u{0432} \u{043D}\u{0430} \u{0437}\u{0430}\u{043F}\u{0438}\u{0441}\u{044C}: ";
 const NO_SUITABLE_ASSET: &str = "\u{041D}\u{0435}\u{0442} \u{043F}\u{043E}\u{0434}\u{0445}\u{043E}\u{0434}\u{044F}\u{0449}\u{0435}\u{0433}\u{043E} \u{0444}\u{0430}\u{0439}\u{043B}\u{0430}. \u{041E}\u{0442}\u{043A}\u{0440}\u{044B}\u{0442}\u{0430} \u{0441}\u{0442}\u{0440}\u{0430}\u{043D}\u{0438}\u{0446}\u{0430} \u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{043A}\u{0438}.";
+const INVALID_DOWNLOAD: &str = "\u{0421}\u{043A}\u{0430}\u{0447}\u{0430}\u{043D}\u{043D}\u{044B}\u{0439} \u{0444}\u{0430}\u{0439}\u{043B} \u{043F}\u{043E}\u{0432}\u{0440}\u{0435}\u{0436}\u{0434}\u{0451}\u{043D}, \u{043F}\u{043E}\u{043F}\u{0440}\u{043E}\u{0431}\u{0443}\u{0439}\u{0442}\u{0435} \u{0435}\u{0449}\u{0451} \u{0440}\u{0430}\u{0437}.";
 
 pub fn parse_semver(s: &str) -> Option<(u32, u32, u32)> {
     let trimmed = s.trim();
@@ -114,7 +115,20 @@ fn fetch_asset(version: &str, url: &str) -> Result<Vec<u8>, String> {
     if !response.status().is_success() {
         return Err(format!("{UPDATE_ERROR_PREFIX}HTTP {}", response.status().as_u16()));
     }
-    response.bytes().map(|b| b.to_vec()).map_err(|e| format!("{UPDATE_ERROR_PREFIX}{e}"))
+    let content_type = response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let bytes = response.bytes().map(|b| b.to_vec()).map_err(|e| format!("{UPDATE_ERROR_PREFIX}{e}"))?;
+    if content_type.contains("text/html") {
+        return Err(INVALID_DOWNLOAD.to_string());
+    }
+    if bytes.len() < 1_000_000 || !bytes.starts_with(b"MZ") {
+        return Err(INVALID_DOWNLOAD.to_string());
+    }
+    Ok(bytes)
 }
 
 fn safe_version(version: &str) -> String {
