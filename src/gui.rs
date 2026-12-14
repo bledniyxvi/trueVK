@@ -3107,21 +3107,21 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         );
     }
 
-    fn current_cover_medium(&self) -> Option<String> {
+    fn current_cover_medium(&self) -> Option<&str> {
         let tid = self.now_playing.as_ref().and_then(|np| np.track_id)
             .or_else(|| self.restored_track.as_ref().map(TrackId::from_track));
         if let Some(tid) = tid {
             if let Some(t) = self.restored_track.as_ref().filter(|t| TrackId::from_track(t) == tid) {
-                if t.cover_medium.is_some() { return t.cover_medium.clone(); }
+                if t.cover_medium.is_some() { return t.cover_medium.as_deref(); }
             }
             if let Some(t) = self.queue.iter().find(|t| TrackId::from_track(t) == tid) {
-                if t.cover_medium.is_some() { return t.cover_medium.clone(); }
+                if t.cover_medium.is_some() { return t.cover_medium.as_deref(); }
             }
             if let Some(t) = self.tracks.iter().find(|t| TrackId::from_track(t) == tid) {
-                if t.cover_medium.is_some() { return t.cover_medium.clone(); }
+                if t.cover_medium.is_some() { return t.cover_medium.as_deref(); }
             }
         }
-        self.restored_track.as_ref().and_then(|t| t.cover_medium.clone())
+        self.restored_track.as_ref().and_then(|t| t.cover_medium.as_deref())
     }
 
     fn render_track_row(&mut self, ui: &mut egui::Ui, i: usize, width: f32, row_h: f32, source: QueueSource, playing_in_this_list: bool) {
@@ -3513,7 +3513,7 @@ impl eframe::App for GuiAppImpl {
                     egui::pos2(content.max.x + PANEL_MARGIN_X, content.max.y),
                 );
                 let cover_dom = self.current_cover_medium()
-                    .and_then(|url| self.cover_cache.dominant_color(&url));
+                    .and_then(|url| self.cover_cache.dominant_color(url));
                 let ambient = cover_dom.unwrap_or(accent_rgb());
                 draw_ambient_wash(ui.painter(), full_bar, ambient, 56, 32);
                 ui.painter().line_segment(
@@ -3629,7 +3629,7 @@ impl eframe::App for GuiAppImpl {
                     egui::pos2(content.min.x + 26.0, body_cy),
                     egui::vec2(cover_size, cover_size),
                 );
-                let current_cover = self.current_cover_medium();
+                let current_cover = self.current_cover_medium().map(str::to_owned);
                 self.paint_cover(ui, cover_rect, current_cover.as_deref(), false);
                 let text_left = cover_rect.max.x + 12.0;
                 let text_right = (cx - center_half - 10.0).max(text_left + 64.0);
@@ -3843,7 +3843,7 @@ impl eframe::App for GuiAppImpl {
             let (top_rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), TOP_BAR_H), egui::Sense::hover());
             ui.painter().rect_filled(top_rect, egui::CornerRadius::same(0), theme::PANEL);
             let header_ambient = self.current_cover_medium()
-                .and_then(|url| self.cover_cache.dominant_color(&url))
+                .and_then(|url| self.cover_cache.dominant_color(url))
                 .unwrap_or(accent_rgb());
             draw_top_glow(ui.painter(), top_rect, header_ambient, 26);
             ui.painter().line_segment(
