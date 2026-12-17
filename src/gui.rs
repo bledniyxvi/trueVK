@@ -84,7 +84,7 @@ const EMPTY_PLAYLISTS_MAIN: &str = "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0
 const EMPTY_PLAYLISTS_SUB: &str = "\u{0441}\u{0442}\u{0440}\u{0430}\u{043D}\u{043D}\u{043E}, \u{043D}\u{043E} \u{043B}\u{0430}\u{0434}\u{043D}\u{043E}";
 const EMPTY_REC_NO_MORE_MAIN: &str = "\u{0431}\u{043E}\u{043B}\u{044C}\u{0448}\u{0435} \u{043D}\u{0435}\u{0442}. \u{0432}\u{043E}\u{043E}\u{0431}\u{0449}\u{0435}.";
 const EMPTY_REC_NO_MORE_SUB: &str = "\u{043D}\u{0430}\u{0436}\u{043C}\u{0438} \u{00AB}\u{041E}\u{0431}\u{043D}\u{043E}\u{0432}\u{0438}\u{0442}\u{044C}\u{00BB}, \u{0432}\u{0434}\u{0440}\u{0443}\u{0433} \u{043F}\u{043E}\u{0432}\u{0435}\u{0437}\u{0451}\u{0442}";
-const TOP_BAR_H: f32 = 44.0;
+const TOP_BAR_H: f32 = 46.0;
 const TOP_TAB_GAP: f32 = 22.0;
 const TOP_MENU_SIZE: f32 = 28.0;
 const PANEL_MARGIN_X: f32 = 14.0;
@@ -501,17 +501,43 @@ fn draw_menu_dots(painter: &egui::Painter, center: egui::Pos2, hovered: bool) {
     }
 }
 
+fn paint_vertical_gradient(painter: &egui::Painter, rect: egui::Rect, top: egui::Color32, bottom: egui::Color32) {
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(rect.left_top(), top);
+    mesh.colored_vertex(rect.right_top(), top);
+    mesh.colored_vertex(rect.right_bottom(), bottom);
+    mesh.colored_vertex(rect.left_bottom(), bottom);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    painter.add(egui::Shape::mesh(mesh));
+}
+
 fn text_tab(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str, font: egui::FontId, active: bool) -> bool {
     let resp = ui.interact(rect, ui.make_persistent_id(id), egui::Sense::click());
     let hovered = resp.hovered();
-    let color = if active || hovered { theme::TEXT } else { theme::MUTED };
-    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, label, font, color);
+    let painter = ui.painter();
+    let pill = rect.shrink2(egui::vec2(0.0, 3.0));
+    let radius = egui::CornerRadius::same(10);
+    let hover_anim = ui.ctx().animate_bool_with_time(ui.make_persistent_id((id, "hover")), hovered && !active, 0.12);
+    if hover_anim > 0.0 {
+        painter.rect_filled(pill, radius, egui::Color32::from_white_alpha((12.0 * hover_anim) as u8));
+    }
     if active {
-        let y = rect.max.y + 4.0;
-        let stroke = egui::Stroke::new(2.0, theme::ACCENT);
-        ui.painter().line_segment([egui::pos2(rect.min.x + 1.0, y), egui::pos2(rect.max.x - 1.0, y)], stroke);
-        ui.painter().circle_filled(egui::pos2(rect.min.x, y), 1.0, theme::ACCENT);
-        ui.painter().circle_filled(egui::pos2(rect.max.x, y), 1.0, theme::ACCENT);
+        painter.rect_filled(pill, radius, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 22));
+    }
+    let color = if active || hovered { theme::TEXT } else { theme::MUTED };
+    painter.text(rect.center(), egui::Align2::CENTER_CENTER, label, font, color);
+    let anim = ui.ctx().animate_bool_with_time(ui.make_persistent_id((id, "active")), active, 0.18);
+    if anim > 0.01 {
+        let half = ((rect.width() * 0.5 - 10.0).max(2.0)) * anim;
+        let cx = rect.center().x;
+        let y = rect.max.y + 1.5;
+        painter.line_segment(
+            [egui::pos2(cx - half, y), egui::pos2(cx + half, y)],
+            egui::Stroke::new(2.0, theme::ACCENT),
+        );
+        painter.circle_filled(egui::pos2(cx - half, y), 1.5, theme::ACCENT);
+        painter.circle_filled(egui::pos2(cx + half, y), 1.5, theme::ACCENT);
     }
     if hovered {
         resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -520,7 +546,7 @@ fn text_tab(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str, font: eg
 }
 
 fn styled_search_field(ui: &mut egui::Ui, rect: egui::Rect, value: &mut String, id: egui::Id, hint: &'static str) -> egui::Response {
-    let radius = egui::CornerRadius::same(8);
+    let radius = egui::CornerRadius::same(10);
     ui.painter().rect_filled(rect, radius, theme::SURFACE);
     let text_rect = egui::Rect::from_min_max(
         egui::pos2(rect.min.x + 30.0, rect.min.y),
@@ -536,10 +562,18 @@ fn styled_search_field(ui: &mut egui::Ui, rect: egui::Rect, value: &mut String, 
             .hint_text(egui::RichText::new(hint).color(theme::MUTED)),
     );
     let focused = resp.has_focus();
+    if focused {
+        ui.painter().rect_stroke(
+            rect.expand(3.0),
+            egui::CornerRadius::same(13),
+            egui::Stroke::new(2.0, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 46)),
+            egui::StrokeKind::Outside,
+        );
+    }
     ui.painter().rect_stroke(
         rect,
         radius,
-        egui::Stroke::new(1.0, if focused { theme::ACCENT } else { theme::BORDER }),
+        egui::Stroke::new(1.0, if focused { theme::ACCENT } else { theme::HAIRLINE }),
         egui::StrokeKind::Middle,
     );
     draw_magnifier(ui.painter(), egui::pos2(rect.min.x + 16.0, rect.center().y));
@@ -552,7 +586,12 @@ fn ghost_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str)
     let radius = egui::CornerRadius::same(16);
     let painter = ui.painter();
     painter.rect_filled(rect, radius, if hovered { theme::HOVER } else { theme::SURFACE });
-    painter.rect_stroke(rect, radius, egui::Stroke::new(1.0, theme::BORDER), egui::StrokeKind::Middle);
+    painter.rect_stroke(
+        rect,
+        radius,
+        egui::Stroke::new(1.0, if hovered { theme::HAIRLINE } else { theme::BORDER }),
+        egui::StrokeKind::Middle,
+    );
     painter.text(rect.center(), egui::Align2::CENTER_CENTER, label, theme::semibold_font(12.0), if hovered { theme::TEXT } else { theme::MUTED });
     if hovered {
         resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -565,7 +604,17 @@ fn primary_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &st
     let hovered = resp.hovered();
     let radius = egui::CornerRadius::same(17);
     let painter = ui.painter();
-    painter.rect_filled(rect, radius, if hovered { theme::ACCENT_DIM } else { theme::ACCENT });
+    let fill = if hovered { theme::ACCENT_HOVER } else { theme::ACCENT };
+    painter.rect_filled(rect, radius, fill);
+    let sheen = egui::Rect::from_min_max(
+        egui::pos2(rect.min.x + 10.0, rect.min.y + 2.0),
+        egui::pos2(rect.max.x - 10.0, rect.min.y + rect.height() * 0.5),
+    );
+    painter.rect_filled(
+        sheen,
+        egui::CornerRadius::same(8),
+        egui::Color32::from_white_alpha(if hovered { 38 } else { 26 }),
+    );
     painter.text(rect.center(), egui::Align2::CENTER_CENTER, label, theme::semibold_font(13.0), theme::BG);
     if hovered {
         resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -3818,14 +3867,20 @@ impl eframe::App for GuiAppImpl {
             self.ensure_my_user_id();
 
             let (top_rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), TOP_BAR_H), egui::Sense::hover());
-            ui.painter().rect_filled(top_rect, egui::CornerRadius::same(0), theme::PANEL);
+            paint_vertical_gradient(ui.painter(), top_rect, theme::PANEL, theme::BG);
             let header_ambient = self.current_cover_medium()
                 .and_then(|url| self.cover_cache.dominant_color(url))
                 .unwrap_or(accent_rgb());
-            draw_top_glow(ui.painter(), top_rect, header_ambient, 26);
-            ui.painter().line_segment(
+            draw_top_glow(ui.painter(), top_rect, header_ambient, 30);
+            let p = ui.painter();
+            p.line_segment(
                 [egui::pos2(top_rect.min.x, top_rect.max.y), egui::pos2(top_rect.max.x, top_rect.max.y)],
                 egui::Stroke::new(1.0, theme::BORDER),
+            );
+            let cx = top_rect.center().x;
+            p.line_segment(
+                [egui::pos2(cx - top_rect.width() * 0.18, top_rect.max.y), egui::pos2(cx + top_rect.width() * 0.18, top_rect.max.y)],
+                egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 72)),
             );
             draw_brand_mark(
                 ui.painter(),
