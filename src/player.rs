@@ -437,7 +437,7 @@ fn play_bytes(
     let duration_secs = decode_duration(Arc::clone(&bytes)).map(|d| d.as_secs()).or(track.duration_secs);
 
     let stream = open_default_sink()?;
-    let player = Arc::new(Player::connect_new(&stream.mixer()));
+    let player = Arc::new(Player::connect_new(stream.mixer()));
     player.set_volume(0.0);
     let decoder = make_decoder(Arc::clone(&bytes))?;
     player.append(decoder);
@@ -503,7 +503,7 @@ fn recover_output(
     msg_tx: &Sender<WorkerMsg>,
 ) -> Result<PlayingState> {
     let stream = open_default_sink()?;
-    let player = Arc::new(Player::connect_new(&stream.mixer()));
+    let player = Arc::new(Player::connect_new(stream.mixer()));
     player.set_volume(0.0);
     let decoder = make_decoder(Arc::clone(&bytes))?;
     let source = decoder.skip_duration(Duration::from_secs(position_secs));

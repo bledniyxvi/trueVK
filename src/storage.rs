@@ -158,11 +158,10 @@ pub fn load_cache() -> Option<serde_json::Value> {
 
 pub fn save_cache(value: &serde_json::Value) {
     let Some(path) = cache_path() else { return; };
-    if let Some(parent) = path.parent() {
-        if fs::create_dir_all(parent).is_err() {
+    if let Some(parent) = path.parent()
+        && fs::create_dir_all(parent).is_err() {
             return;
         }
-    }
     if let Ok(data) = serde_json::to_vec(value) {
         let _ = fs::write(path, data);
     }

@@ -170,11 +170,10 @@ impl CoverCache {
     }
 
     fn touch(&mut self, url: &str) {
-        if let Some(pos) = self.order.iter().position(|item| item == url) {
-            if let Some(item) = self.order.remove(pos) {
+        if let Some(pos) = self.order.iter().position(|item| item == url)
+            && let Some(item) = self.order.remove(pos) {
                 self.order.push_back(item);
             }
-        }
     }
 
     fn evict(&mut self) {

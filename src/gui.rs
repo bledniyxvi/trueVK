@@ -237,11 +237,10 @@ struct NowPlaying {
 impl NowPlaying {
     fn position_secs(&self) -> u64 {
         let mut pos = self.base_secs;
-        if !self.paused {
-            if let Some(started) = self.started_at {
+        if !self.paused
+            && let Some(started) = self.started_at {
                 pos += started.elapsed().as_secs_f64();
             }
-        }
         if let Some(dur) = self.duration_secs {
             pos = pos.min(dur as f64);
         }
@@ -250,16 +249,14 @@ impl NowPlaying {
 
     fn time_until_next_sec(&self) -> Duration {
         let mut pos = self.base_secs;
-        if !self.paused {
-            if let Some(started) = self.started_at {
+        if !self.paused
+            && let Some(started) = self.started_at {
                 pos += started.elapsed().as_secs_f64();
             }
-        }
-        if let Some(dur) = self.duration_secs {
-            if pos >= dur as f64 {
+        if let Some(dur) = self.duration_secs
+            && pos >= dur as f64 {
                 return Duration::from_secs(1);
             }
-        }
         let wait = (1.0 - pos.fract().clamp(0.0, 0.999_999)).max(0.02) + 0.015;
         Duration::from_secs_f64(wait)
     }
@@ -1763,7 +1760,7 @@ fn set_queue_for_my_music(&mut self) {
 
     fn find_next_playable_id(&self, from: TrackId, dir: i32) -> Option<TrackId> {
         if self.queue.is_empty() { return None; }
-        let Some(pos) = self.queue.iter().position(|t| TrackId::from_track(t) == from) else { return None; };
+        let pos = self.queue.iter().position(|t| TrackId::from_track(t) == from)?;
         let mut i = pos as i32 + dir;
         while i >= 0 && (i as usize) < self.queue.len() {
             let idx = i as usize;
@@ -1834,10 +1831,7 @@ fn set_queue_for_my_music(&mut self) {
         };
         if pos == 0 { return None; }
         let candidates: HashSet<TrackId> = self.shuffle_candidates().into_iter().collect();
-        for &tid in self.shuffle_history[..pos].iter().rev() {
-            if candidates.contains(&tid) { return Some(tid); }
-        }
-        None
+        self.shuffle_history[..pos].iter().rev().find(|&&tid| candidates.contains(&tid)).copied()
     }
 
     fn start_shuffle_track(&mut self, tid: TrackId) {
@@ -1850,11 +1844,10 @@ fn set_queue_for_my_music(&mut self) {
         storage::save_shuffle(self.shuffle);
         self.clear_shuffle_round();
         self.sync_shuffle_queue();
-        if self.shuffle {
-            if let Some(tid) = self.now_playing.as_ref().and_then(|np| np.track_id) {
+        if self.shuffle
+            && let Some(tid) = self.now_playing.as_ref().and_then(|np| np.track_id) {
                 self.mark_shuffle_played(tid);
             }
-        }
     }
 
     fn play_next(&mut self) {
@@ -1948,12 +1941,11 @@ fn set_queue_for_my_music(&mut self) {
                 self.request_recommendations(false);
                 return;
             }
-            if self.repeat_mode == RepeatMode::All {
-                if let Some(first) = self.first_playable_in_queue() {
+            if self.repeat_mode == RepeatMode::All
+                && let Some(first) = self.first_playable_in_queue() {
                     self.play_track_id(first);
                     return;
                 }
-            }
         }
         self.now_playing = None;
         if autoplay { self.sync_tray_tooltip(theme::APP_NAME); }
@@ -2047,7 +2039,7 @@ fn set_queue_for_my_music(&mut self) {
         let tx = self.ui_evt_tx.clone();
         let ctx = self.egui_ctx.clone();
         let map = std::sync::Arc::new(map);
-        let _ = GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
+        GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
             if event.state != HotKeyState::Pressed { return; }
             if let Some(kind) = map.get(&event.id).copied() {
                 let _ = tx.send(UiEvent::MediaKey(kind));
@@ -2165,13 +2157,12 @@ fn set_queue_for_my_music(&mut self) {
             self.scroll_to_track_idx = Some(i);
             return;
         }
-        if self.active_tab == Tab::MyMusic && !self.my_filter.trim().is_empty() {
-            if let Some(i) = hit(&self.tracks) {
+        if self.active_tab == Tab::MyMusic && !self.my_filter.trim().is_empty()
+            && let Some(i) = hit(&self.tracks) {
                 self.clear_my_filter();
                 self.scroll_to_track_idx = Some(i);
                 return;
             }
-        }
         match self.queue_source {
             QueueSource::MyMusic => {
                 if let Some(i) = hit(&self.tracks) {
@@ -2232,18 +2223,15 @@ fn set_queue_for_my_music(&mut self) {
 
         let tx = self.ui_evt_tx.clone();
         let ctx = self.egui_ctx.clone();
-        let _ = TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
-            match event {
-                TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } => {
-                    let _ = tx.send(UiEvent::TrayClick(MouseButton::Left, MouseButtonState::Up));
-                    ctx.request_repaint();
-                }
-                _ => {}
+        TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
+                let _ = tx.send(UiEvent::TrayClick(MouseButton::Left, MouseButtonState::Up));
+                ctx.request_repaint();
             }
         }));
         let tx = self.ui_evt_tx.clone();
         let ctx = self.egui_ctx.clone();
-        let _ = MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+        MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
             let _ = tx.send(UiEvent::TrayMenu(event.id().0.clone()));
             ctx.request_repaint();
         }));
@@ -2334,11 +2322,10 @@ fn set_queue_for_my_music(&mut self) {
             if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowRight) { seek_delta = Some(5); }
             if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowLeft) { seek_delta = Some(-5); }
         });
-        if play_selected {
-            if let Some((src, idx)) = self.selected_or_playing_for_current_list() {
+        if play_selected
+            && let Some((src, idx)) = self.selected_or_playing_for_current_list() {
                 self.play_from_list(src, idx);
             }
-        }
         if pause_resume {
             self.toggle_play_pause();
         }
@@ -2410,11 +2397,10 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         if self.queue_source == QueueSource::MyMusic {
             self.queue.retain(|t| TrackId::from_track(t) != track_id);
         }
-        if let Some(sel) = self.selected_index {
-            if sel >= self.tracks.len() {
+        if let Some(sel) = self.selected_index
+            && sel >= self.tracks.len() {
                 self.selected_index = if self.tracks.is_empty() { None } else { Some(self.tracks.len() - 1) };
             }
-        }
     }
 
     fn track_is_mine(&self, track: &Track) -> bool {
@@ -2861,13 +2847,11 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 ctx.request_repaint_after(exp - now);
             }
         }
-        if !self.window_hidden && !minimized {
-            if let Some(np) = self.now_playing.as_ref() {
-                if !np.paused {
+        if !self.window_hidden && !minimized
+            && let Some(np) = self.now_playing.as_ref()
+                && !np.paused {
                     ctx.request_repaint_after(np.time_until_next_sec());
                 }
-            }
-        }
     }
     fn login_now(&mut self) {
         if let Some(token) = api::extract_access_token(&self.login_input) {
@@ -2946,8 +2930,8 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                             let button_w = 140.0f32.min(inner_w);
                             ui.horizontal_wrapped(|ui| {
                                 let (open_rect, _) = ui.allocate_exact_size(egui::vec2(button_w, 34.0), egui::Sense::hover());
-                                if primary_pill_button(ui, open_rect, "login.open", LOGIN_OPEN_LABEL) {
-                                    if std::process::Command::new("rundll32")
+                                if primary_pill_button(ui, open_rect, "login.open", LOGIN_OPEN_LABEL)
+                                    && std::process::Command::new("rundll32")
                                         .args(["url.dll,FileProtocolHandler", api::AUTH_URL])
                                         .spawn()
                                         .is_err()
@@ -2955,7 +2939,6 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                                         self.status = BROWSER_OPEN_ERROR_TEXT.to_string();
                                         self.status_expires_at = None;
                                     }
-                                }
                                 ui.add_space(button_gap);
                                 let (copy_rect, _) = ui.allocate_exact_size(egui::vec2(button_w, 34.0), egui::Sense::hover());
                                 if ghost_pill_button(ui, copy_rect, "login.copy", LOGIN_COPY_LABEL) {
@@ -3111,15 +3094,12 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         let tid = self.now_playing.as_ref().and_then(|np| np.track_id)
             .or_else(|| self.restored_track.as_ref().map(TrackId::from_track));
         if let Some(tid) = tid {
-            if let Some(t) = self.restored_track.as_ref().filter(|t| TrackId::from_track(t) == tid) {
-                if t.cover_medium.is_some() { return t.cover_medium.as_deref(); }
-            }
-            if let Some(t) = self.queue.iter().find(|t| TrackId::from_track(t) == tid) {
-                if t.cover_medium.is_some() { return t.cover_medium.as_deref(); }
-            }
-            if let Some(t) = self.tracks.iter().find(|t| TrackId::from_track(t) == tid) {
-                if t.cover_medium.is_some() { return t.cover_medium.as_deref(); }
-            }
+            if let Some(t) = self.restored_track.as_ref().filter(|t| TrackId::from_track(t) == tid)
+                && t.cover_medium.is_some() { return t.cover_medium.as_deref(); }
+            if let Some(t) = self.queue.iter().find(|t| TrackId::from_track(t) == tid)
+                && t.cover_medium.is_some() { return t.cover_medium.as_deref(); }
+            if let Some(t) = self.tracks.iter().find(|t| TrackId::from_track(t) == tid)
+                && t.cover_medium.is_some() { return t.cover_medium.as_deref(); }
         }
         self.restored_track.as_ref().and_then(|t| t.cover_medium.as_deref())
     }
@@ -3138,7 +3118,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         let delete_confirm = source == QueueSource::MyMusic
             && matches!(self.delete_states.get(&track_id), Some(DeleteState::Confirm));
         let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, row_h), egui::Sense::click());
-        let pointer_over_row = ui.ctx().pointer_latest_pos().map_or(false, |pos| rect.contains(pos));
+        let pointer_over_row = ui.ctx().pointer_latest_pos().is_some_and(|pos| rect.contains(pos));
         let row_hovered = pointer_over_row && playable;
         if playable && pointer_over_row {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -3556,8 +3536,8 @@ impl eframe::App for GuiAppImpl {
                 if seek_active {
                     seek_resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
                 }
-                if seek_resp.hovered() && has_duration {
-                    if let Some(pointer) = seek_resp.interact_pointer_pos() {
+                if seek_resp.hovered() && has_duration
+                    && let Some(pointer) = seek_resp.interact_pointer_pos() {
                         let t = ((pointer.x - progress_rect.min.x) / progress_rect.width()).clamp(0.0, 1.0);
                         let text = api::format_mm_ss((t * dur.max(1) as f32) as u64);
                         let tip_w = measure_label_width(ui, &text, theme::mono_font(11.0)) + 12.0;
@@ -3585,15 +3565,13 @@ impl eframe::App for GuiAppImpl {
                             theme::TEXT,
                         );
                     }
-                }
                 let seek_clicked = has_duration && seek_resp.clicked();
                 let seek_dragged = has_duration && seek_resp.dragged();
-                if seek_clicked || seek_dragged {
-                    if let Some(pointer) = seek_resp.interact_pointer_pos() {
+                if (seek_clicked || seek_dragged)
+                    && let Some(pointer) = seek_resp.interact_pointer_pos() {
                         let t = ((pointer.x - progress_rect.min.x) / progress_rect.width()).clamp(0.0, 1.0);
                         self.seek_drag = Some((t * dur.max(1) as f32) as u64);
                     }
-                }
                 let commit_seek = seek_clicked || (has_duration && seek_resp.drag_stopped());
                 if commit_seek {
                     let target = self.seek_drag.unwrap_or(pos).min(dur);
@@ -3758,14 +3736,13 @@ impl eframe::App for GuiAppImpl {
                 if vol_active {
                     vol_resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
                 }
-                if vol_resp.clicked() || vol_resp.dragged() {
-                    if let Some(pointer) = vol_resp.interact_pointer_pos() {
+                if (vol_resp.clicked() || vol_resp.dragged())
+                    && let Some(pointer) = vol_resp.interact_pointer_pos() {
                         let t = ((pointer.x - vol_bar_rect.min.x) / vol_bar_rect.width()).clamp(0.0, 1.0);
                         self.volume = t.clamp(0.0, 1.0);
                         self.volume_before_mute = None;
                         let _ = self.cmd_tx.send(PlayerCmd::SetVolume(self.volume));
                     }
-                }
                 if vol_resp.drag_stopped() || vol_resp.clicked() {
                     storage::save_volume(self.volume);
                 }

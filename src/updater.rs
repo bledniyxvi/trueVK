@@ -153,8 +153,8 @@ fn hidden(command: &mut Command) {
 }
 
 pub fn download_and_launch_update(info: &UpdateInfo) -> Result<(), String> {
-    if is_installed_mode() {
-        if let Some(url) = info.setup_url.as_deref() {
+    if is_installed_mode()
+        && let Some(url) = info.setup_url.as_deref() {
             let bytes = fetch_asset(&info.version, url)?;
             let path = std::env::temp_dir().join(format!("trueVK-Setup-{}.exe", safe_version(&info.version)));
             fs::write(&path, bytes).map_err(|e| format!("{NO_WRITE_PREFIX}{e}"))?;
@@ -164,7 +164,6 @@ pub fn download_and_launch_update(info: &UpdateInfo) -> Result<(), String> {
             command.spawn().map_err(|e| format!("{UPDATE_ERROR_PREFIX}{e}"))?;
             return Ok(());
         }
-    }
     if let Some(url) = info.exe_url.as_deref() {
         let current = std::env::current_exe().map_err(|e| format!("{UPDATE_ERROR_PREFIX}{e}"))?;
         let mut name = current.as_os_str().to_os_string();

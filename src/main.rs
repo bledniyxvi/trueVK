@@ -68,7 +68,7 @@ fn prepare_fps_log() {
 
 fn maybe_trim_log(path: &Path, max_bytes: u64) {
     let writes = LOG_WRITES.fetch_add(1, Ordering::Relaxed) + 1;
-    if writes % TRIM_EVERY_WRITES == 0 {
+    if writes.is_multiple_of(TRIM_EVERY_WRITES) {
         trim_log(path, max_bytes);
     }
 }

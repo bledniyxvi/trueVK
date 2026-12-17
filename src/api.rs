@@ -311,22 +311,20 @@ pub fn extract_access_token(input: &str) -> Option<String> {
         if let Some(fragment) = url.fragment() {
             for part in fragment.split('&') {
                 let mut kv = part.splitn(2, '=');
-                if let (Some(k), Some(v)) = (kv.next(), kv.next()) {
-                    if k == "access_token" && !v.is_empty() {
+                if let (Some(k), Some(v)) = (kv.next(), kv.next())
+                    && k == "access_token" && !v.is_empty() {
                         return Some(v.to_string());
                     }
-                }
             }
         }
     }
     if trimmed.contains("access_token=") {
         for part in trimmed.split(['?', '#', '&']) {
             let mut kv = part.splitn(2, '=');
-            if let (Some(k), Some(v)) = (kv.next(), kv.next()) {
-                if k == "access_token" && !v.is_empty() {
+            if let (Some(k), Some(v)) = (kv.next(), kv.next())
+                && k == "access_token" && !v.is_empty() {
                     return Some(v.to_string());
                 }
-            }
         }
     }
     let looks_like_token = trimmed.len() >= 20
