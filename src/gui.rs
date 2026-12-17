@@ -4126,13 +4126,27 @@ impl eframe::App for GuiAppImpl {
                 Tab::Playlists => {
                     if let Some(pidx) = self.selected_playlist {
                         let pl_title = self.playlists.get(pidx).map(|p| p.title.clone()).unwrap_or_default();
+                        self.ensure_cjk_font(ui.ctx(), &pl_title);
                         ui.horizontal(|ui| {
-                            if ui.button("\u{041D}\u{0430}\u{0437}\u{0430}\u{0434}").clicked() {
+                            ui.add_space(LIST_SIDE_INSET);
+                            let back_text = "\u{041D}\u{0430}\u{0437}\u{0430}\u{0434}";
+                            let back_w = measure_label_width(ui, back_text, theme::semibold_font(12.0)) + 24.0;
+                            let (back_rect, _) = ui.allocate_exact_size(egui::vec2(back_w, 28.0), egui::Sense::hover());
+                            if ghost_pill_button(ui, back_rect, "playlist.back", back_text) {
                                 self.selected_playlist = None;
                                 self.selected_index = None;
                                 return;
                             }
-                            ui.add(egui::Label::new(egui::RichText::new(pl_title).strong()).selectable(false));
+                            ui.add(
+                                egui::Label::new(
+                                    egui::RichText::new(&pl_title)
+                                        .font(theme::semibold_font(14.5))
+                                        .color(theme::TEXT),
+                                )
+                                .selectable(false)
+                                .truncate(),
+                            )
+                            .on_hover_text(&pl_title);
                         });
                         if self.selected_playlist.is_some() {
                             let playlist_status_error = status_is_error(&self.playlist_status);
@@ -4225,13 +4239,14 @@ impl eframe::App for GuiAppImpl {
                                     let mut title_ui = ui.new_child(egui::UiBuilder::new().max_rect(title_rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
                                     title_ui.add(
                                         egui::Label::new(
-                                            egui::RichText::new(pl_title)
+                                            egui::RichText::new(&pl_title)
                                                 .font(theme::semibold_font(14.0))
                                                 .color(theme::TEXT),
                                         )
                                         .selectable(false)
                                         .truncate(),
-                                    );
+                                    )
+                                    .on_hover_text(&pl_title);
                                     let mut count_ui = ui.new_child(egui::UiBuilder::new().max_rect(count_rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
                                     count_ui.add(
                                         egui::Label::new(
