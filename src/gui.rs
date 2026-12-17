@@ -626,6 +626,32 @@ fn primary_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &st
     resp.clicked()
 }
 
+fn confirm_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str, primary: bool) -> bool {
+    let resp = ui.interact(rect, ui.make_persistent_id(id), egui::Sense::click());
+    let hovered = resp.hovered();
+    let radius = egui::CornerRadius::same(12);
+    let painter = ui.painter();
+    let (fill, text) = if primary {
+        (if hovered { theme::ACCENT_HOVER } else { theme::ACCENT }, theme::BG)
+    } else {
+        (if hovered { theme::HOVER } else { theme::SURFACE }, if hovered { theme::TEXT } else { theme::MUTED })
+    };
+    painter.rect_filled(rect, radius, fill);
+    if !primary {
+        painter.rect_stroke(
+            rect,
+            radius,
+            egui::Stroke::new(1.0, if hovered { theme::HAIRLINE } else { theme::BORDER }),
+            egui::StrokeKind::Middle,
+        );
+    }
+    painter.text(rect.center(), egui::Align2::CENTER_CENTER, label, theme::semibold_font(12.0), text);
+    if hovered {
+        resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
+    }
+    resp.clicked()
+}
+
 fn draw_step_circle(ui: &mut egui::Ui, rect: egui::Rect, number: usize) {
     let painter = ui.painter();
     let radius = rect.width() * 0.5;
@@ -3406,20 +3432,33 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             }
             DeleteState::Confirm => {
                 let mut clicked_any = false;
-                let yes = ui.small_button("\u{0414}\u{0430}");
-                let no = ui.small_button("\u{041D}\u{0435}\u{0442}");
-                ui.add(egui::Label::new(egui::RichText::new(format!("{}?", REMOVE_TRACK_TOOLTIP)).font(theme::semibold_font(13.0))).selectable(false));
-                if yes.clicked() {
+                let (yes_rect, _) = ui.allocate_exact_size(egui::vec2(42.0, 24.0), egui::Sense::hover());
+                let yes = confirm_pill_button(ui, yes_rect, &format!("delete.yes.{i}"), "\u{0414}\u{0430}", true);
+                let (no_rect, _) = ui.allocate_exact_size(egui::vec2(48.0, 24.0), egui::Sense::hover());
+                let no = confirm_pill_button(ui, no_rect, &format!("delete.no.{i}"), "\u{041D}\u{0435}\u{0442}", false);
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(format!("{}?", REMOVE_TRACK_TOOLTIP))
+                            .font(theme::semibold_font(12.5))
+                            .color(theme::MUTED),
+                    )
+                    .selectable(false),
+                );
+                if yes {
                     clicked_any = true;
                     if let Some(track) = self.tracks.get(i).cloned() {
                         self.start_delete_track(track);
                     }
                 }
-                if no.clicked() {
+                if no {
                     clicked_any = true;
                     self.delete_states.insert(*tid, DeleteState::Idle);
                 }
-                if !clicked_any && row_resp.clicked() && !yes.hovered() && !no.hovered() {
+                if !clicked_any
+                    && row_resp.clicked()
+                    && !ui.rect_contains_pointer(yes_rect)
+                    && !ui.rect_contains_pointer(no_rect)
+                {
                     self.delete_states.insert(*tid, DeleteState::Idle);
                 }
                 clicked_any
