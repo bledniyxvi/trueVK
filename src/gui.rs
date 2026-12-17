@@ -910,7 +910,7 @@ pub fn run_gui(env_token: Option<String>, env_ua: Option<String>, single_instanc
         Box::new(move |cc| {
             let ctx = cc.egui_ctx.clone();
             theme::apply(&ctx);
-            ctx.set_fonts(theme::font_definitions(None));
+            ctx.set_fonts(theme::font_definitions(None, None));
             let (token, ua, from_saved) = resolve_startup_credentials(env_token, env_ua);
             let client_ua = ua.clone().unwrap_or_else(|| DEFAULT_ANDROID_UA.to_string());
             let client = api::build_client(&client_ua).unwrap_or_else(|_| reqwest::blocking::Client::new());
@@ -1123,6 +1123,7 @@ struct GuiAppImpl {
     shuffle_rng: Xorshift64,
     shuffle_queue_key_state: Option<ShuffleQueueKey>,
     cjk_font_loaded: bool,
+    indic_font_loaded: bool,
     cover_cache: covers::CoverCache,
     cover_tx: Sender<String>,
     cover_seq: u64,
@@ -1296,6 +1297,7 @@ impl GuiAppImpl {
             shuffle_rng: Xorshift64::from_time(),
             shuffle_queue_key_state: None,
             cjk_font_loaded: false,
+            indic_font_loaded: false,
             cover_cache: covers::CoverCache::new(90),
             cover_tx,
             cover_seq: 0,
@@ -3066,12 +3068,17 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
     }
 
     fn ensure_cjk_font(&mut self, ctx: &egui::Context, text: &str) {
-        if self.cjk_font_loaded || !theme::needs_cjk(text) {
+        let need_cjk = theme::needs_cjk(text);
+        let need_indic = theme::needs_indic(text);
+        if (!need_cjk || self.cjk_font_loaded) && (!need_indic || self.indic_font_loaded) {
             return;
         }
-        self.cjk_font_loaded = true;
-        if let Some(cjk) = theme::cjk_font_bytes() {
-            ctx.set_fonts(theme::font_definitions(Some(cjk)));
+        if need_cjk { self.cjk_font_loaded = true; }
+        if need_indic { self.indic_font_loaded = true; }
+        let cjk = if self.cjk_font_loaded { theme::cjk_font_bytes() } else { None };
+        let indic = if self.indic_font_loaded { theme::indic_font_bytes() } else { None };
+        if cjk.is_some() || indic.is_some() {
+            ctx.set_fonts(theme::font_definitions(cjk, indic));
         }
     }
 

@@ -117,7 +117,7 @@ pub fn apply(ctx: &egui::Context) {
     });
 }
 
-pub fn font_definitions(cjk: Option<(Vec<u8>, u32)>) -> egui::FontDefinitions {
+pub fn font_definitions(cjk: Option<(Vec<u8>, u32)>, indic: Option<(Vec<u8>, u32)>) -> egui::FontDefinitions {
     let mut fonts = egui::FontDefinitions::default();
     fonts.font_data.insert("InterRegular".to_owned(), Arc::new(egui::FontData::from_static(INTER_REGULAR)));
     fonts.font_data.insert("InterSemiBold".to_owned(), Arc::new(egui::FontData::from_static(INTER_SEMIBOLD)));
@@ -136,15 +136,17 @@ pub fn font_definitions(cjk: Option<(Vec<u8>, u32)>) -> egui::FontDefinitions {
         egui::FontFamily::Name(Arc::from(MONO_FAMILY)),
         vec!["JetBrainsMono".to_owned()],
     );
-    if let Some((bytes, index)) = cjk {
-        fonts.font_data.insert("CJK".to_owned(), Arc::new(egui::FontData::from_blob(Arc::new(bytes), index)));
-        for family in [
-            egui::FontFamily::Proportional,
-            egui::FontFamily::Name(Arc::from(SEMIBOLD_FAMILY)),
-        ] {
-            if let Some(names) = fonts.families.get_mut(&family) {
-                let pos = names.len();
-                insert_at(names, "CJK", pos);
+    for (name, data) in [("CJK", cjk), ("Indic", indic)] {
+        if let Some((bytes, index)) = data {
+            fonts.font_data.insert(name.to_owned(), Arc::new(egui::FontData::from_blob(Arc::new(bytes), index)));
+            for family in [
+                egui::FontFamily::Proportional,
+                egui::FontFamily::Name(Arc::from(SEMIBOLD_FAMILY)),
+            ] {
+                if let Some(names) = fonts.families.get_mut(&family) {
+                    let pos = names.len();
+                    insert_at(names, name, pos);
+                }
             }
         }
     }
@@ -158,6 +160,25 @@ pub fn needs_cjk(text: &str) -> bool {
             '\u{3040}'..='\u{30FF}' | '\u{3400}'..='\u{9FFF}' | '\u{AC00}'..='\u{D7AF}'
         )
     })
+}
+
+pub fn needs_indic(text: &str) -> bool {
+    text.chars().any(|c| {
+        matches!(
+            c,
+            '\u{0900}'..='\u{0DFF}' | '\u{0E00}'..='\u{0EFF}' | '\u{1000}'..='\u{109F}' | '\u{1780}'..='\u{17FF}'
+        )
+    })
+}
+
+pub fn indic_font_bytes() -> Option<(Vec<u8>, u32)> {
+    for name in ["Nirmala.ttc", "LeelawUI.ttf", "LeelaUIb.ttf"] {
+        let path = Path::new(r"C:\Windows\Fonts").join(name);
+        if let Ok(bytes) = std::fs::read(path) {
+            return Some((bytes, 0));
+        }
+    }
+    None
 }
 
 pub fn cjk_font_bytes() -> Option<(Vec<u8>, u32)> {
