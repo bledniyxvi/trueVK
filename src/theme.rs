@@ -7,6 +7,7 @@ pub const APP_NAME: &str = "trueVK";
 pub const BG: egui::Color32 = egui::Color32::from_rgb(0x0B, 0x0B, 0x0F);
 pub const PANEL: egui::Color32 = egui::Color32::from_rgb(0x10, 0x10, 0x15);
 pub const SURFACE: egui::Color32 = egui::Color32::from_rgb(0x16, 0x16, 0x1D);
+pub const SURFACE_HIGH: egui::Color32 = egui::Color32::from_rgb(0x1E, 0x1E, 0x28);
 pub const HOVER: egui::Color32 = egui::Color32::from_rgb(0x1C, 0x1C, 0x25);
 pub const SELECTED: egui::Color32 = egui::Color32::from_rgb(0x24, 0x12, 0x19);
 pub const BORDER: egui::Color32 = egui::Color32::from_rgb(0x23, 0x23, 0x2D);

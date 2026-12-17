@@ -402,7 +402,10 @@ fn draw_empty_state(ui: &mut egui::Ui, rect: egui::Rect, main: &str, sub: Option
     let painter = ui.painter_at(rect);
     let center_x = rect.center().x;
     let center_y = rect.min.y + rect.height() * 0.4;
-    let icon_color = theme::BORDER.lerp_to_gamma(theme::TEXT, 0.45);
+    let icon_center = egui::pos2(center_x, center_y - 28.0);
+    painter.circle_filled(icon_center, 30.0, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 18));
+    painter.circle_stroke(icon_center, 30.0, egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 54)));
+    let icon_color = theme::ACCENT_DIM.lerp_to_gamma(theme::TEXT, 0.55);
     let icon_rect = egui::Rect::from_center_size(
         egui::pos2(center_x, center_y - 24.0),
         egui::vec2(56.0, 36.0),
@@ -430,7 +433,6 @@ fn draw_skeleton_rows(ui: &mut egui::Ui, rect: egui::Rect, row_h: f32) {
     let painter = ui.painter_at(rect);
     let widths = [0.42, 0.55, 0.34, 0.48, 0.30, 0.52, 0.38, 0.50, 0.33];
     let sub_widths = [0.24, 0.27, 0.21, 0.26, 0.20, 0.30, 0.23, 0.25, 0.22];
-    let radius = egui::CornerRadius::same(6);
     let cover_left = rect.min.x + LIST_SIDE_INSET + 12.0;
     let cover_size = 40.0;
     let duration_right = rect.max.x - LIST_SIDE_INSET - 12.0;
@@ -441,8 +443,8 @@ fn draw_skeleton_rows(ui: &mut egui::Ui, rect: egui::Rect, row_h: f32) {
         let cy = rect.min.y + row_h * (i as f32) + row_h * 0.5;
         painter.rect_filled(
             egui::Rect::from_center_size(egui::pos2(cover_left + cover_size * 0.5, cy), egui::vec2(cover_size, cover_size)),
-            radius,
-            theme::SURFACE,
+            egui::CornerRadius::same(theme::RADIUS_SM),
+            theme::SURFACE_HIGH,
         );
         painter.rect_filled(
             egui::Rect::from_min_size(egui::pos2(text_left, cy - 11.0), egui::vec2(text_w * widths[i % widths.len()], 10.0)),
@@ -687,7 +689,7 @@ fn draw_playing_marker(ui: &egui::Ui, rect: egui::Rect, paused: bool) {
             egui::pos2(start_x + bar_w * 0.5 + i as f32 * (bar_w + gap), center.y),
             egui::vec2(bar_w, *h),
         );
-        painter.rect_filled(bar, egui::CornerRadius::same(1), egui::Color32::WHITE);
+        painter.rect_filled(bar, egui::CornerRadius::same(1), theme::ACCENT);
     }
 }
 
@@ -3097,18 +3099,18 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
     fn paint_cover(&mut self, ui: &egui::Ui, rect: egui::Rect, url: Option<&str>, playing: bool) {
         self.request_cover(url);
         let texture = url.and_then(|url| self.cover_cache.texture(url));
-        let corner = egui::CornerRadius::same(7);
+        let corner = egui::CornerRadius::same(9);
         if let Some(texture) = texture {
             egui::Image::new(&texture)
                 .fit_to_exact_size(rect.size())
                 .corner_radius(corner)
                 .paint_at(ui, rect);
         } else {
-            ui.painter().rect_filled(rect, corner, egui::Color32::from_rgb(0x1A, 0x1A, 0x22));
+            ui.painter().rect_filled(rect, corner, theme::SURFACE_HIGH);
             let cx = rect.center().x;
             let cy = rect.center().y;
             let s = rect.width().min(rect.height());
-            let note_color = egui::Color32::from_white_alpha(68);
+            let note_color = egui::Color32::from_white_alpha(76);
             let head = egui::pos2(cx - s * 0.08, cy + s * 0.14);
             let head_r = s * 0.105;
             ui.painter().circle_filled(head, head_r, note_color);
@@ -3134,7 +3136,14 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         ui.painter().rect_stroke(
             rect,
             corner,
-            egui::Stroke::new(1.0, egui::Color32::from_white_alpha(22)),
+            egui::Stroke::new(
+                1.0,
+                if playing {
+                    egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 150)
+                } else {
+                    egui::Color32::from_white_alpha(26)
+                },
+            ),
             egui::StrokeKind::Inside,
         );
     }
@@ -3174,24 +3183,30 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         }
 
         let card_rect = rect.shrink2(egui::vec2(LIST_SIDE_INSET, 2.0));
-        let corner = egui::CornerRadius::same(8);
+        let corner = egui::CornerRadius::same(10);
         let tint = cover_dominant.unwrap_or(accent_rgb());
         let tint_solid = egui::Color32::from_rgb(tint[0], tint[1], tint[2]);
         if is_playing {
-            ui.painter().rect_filled(card_rect, corner, egui::Color32::from_rgba_unmultiplied(tint[0], tint[1], tint[2], 30));
+            ui.painter().rect_filled(card_rect, corner, egui::Color32::from_rgba_unmultiplied(tint[0], tint[1], tint[2], 36));
             ui.painter().rect_stroke(
                 card_rect,
                 corner,
-                egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(tint[0], tint[1], tint[2], 62)),
+                egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(tint[0], tint[1], tint[2], 78)),
                 egui::StrokeKind::Inside,
             );
             let pill = egui::Rect::from_center_size(
                 egui::pos2(card_rect.min.x + 4.5, card_rect.center().y),
-                egui::vec2(3.0, 22.0),
+                egui::vec2(3.0, 24.0),
             );
             ui.painter().rect_filled(pill, egui::CornerRadius::same(2), tint_solid);
         } else if row_hovered {
-            ui.painter().rect_filled(card_rect, corner, egui::Color32::from_white_alpha(11));
+            ui.painter().rect_filled(card_rect, corner, egui::Color32::from_white_alpha(12));
+            ui.painter().rect_stroke(
+                card_rect,
+                corner,
+                egui::Stroke::new(1.0, egui::Color32::from_white_alpha(18)),
+                egui::StrokeKind::Inside,
+            );
         }
 
         let cover_size = 40.0;
@@ -3231,13 +3246,13 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         let artist_color = if playable { theme::MUTED } else { dim };
         let mut text_ui = ui.new_child(egui::UiBuilder::new().max_rect(text_rect).layout(egui::Layout::top_down(egui::Align::LEFT)));
         text_ui.spacing_mut().item_spacing.y = 2.0;
-        text_ui.add(egui::Label::new(egui::RichText::new(title_text).font(theme::semibold_font(13.5)).color(title_color)).selectable(false).truncate());
+        text_ui.add(egui::Label::new(egui::RichText::new(title_text).font(theme::semibold_font(14.0)).color(title_color)).selectable(false).truncate());
         text_ui.add(egui::Label::new(egui::RichText::new(artist_text).size(12.0).color(artist_color)).selectable(false).truncate());
 
         let mut duration_ui = ui.new_child(egui::UiBuilder::new().max_rect(duration_rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
         duration_ui.set_min_height(card_rect.height());
         let time_color = if playable { theme::MUTED } else { dim };
-        duration_ui.add(egui::Label::new(egui::RichText::new(dur).font(theme::mono_font(12.0)).color(time_color)).selectable(false));
+        duration_ui.add(egui::Label::new(egui::RichText::new(dur).font(theme::mono_font(11.5)).color(time_color)).selectable(false));
 
         let mut action_ui = ui.new_child(egui::UiBuilder::new().max_rect(action_rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
         action_ui.set_min_height(card_rect.height());
