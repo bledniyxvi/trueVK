@@ -699,7 +699,7 @@ fn draw_playing_marker(ui: &egui::Ui, rect: egui::Rect, paused: bool) {
             egui::pos2(start_x + bar_w * 0.5 + i as f32 * (bar_w + gap), center.y),
             egui::vec2(bar_w, *h),
         );
-        painter.rect_filled(bar, egui::CornerRadius::same(1), theme::ACCENT);
+        painter.rect_filled(bar, egui::CornerRadius::same(1), egui::Color32::WHITE);
     }
 }
 
@@ -3269,8 +3269,11 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         let artist_color = if playable { theme::MUTED } else { dim };
         let mut text_ui = ui.new_child(egui::UiBuilder::new().max_rect(text_rect).layout(egui::Layout::top_down(egui::Align::LEFT)));
         text_ui.spacing_mut().item_spacing.y = 2.0;
-        text_ui.add(egui::Label::new(egui::RichText::new(title_text).font(theme::semibold_font(14.0)).color(title_color)).selectable(false).truncate());
-        text_ui.add(egui::Label::new(egui::RichText::new(artist_text).size(12.0).color(artist_color)).selectable(false).truncate());
+        let full_tip = format!("{} \u{2014} {}", artist_text, title_text);
+        text_ui.add(egui::Label::new(egui::RichText::new(title_text.clone()).font(theme::semibold_font(14.0)).color(title_color)).selectable(false).truncate())
+            .on_hover_text(full_tip.clone());
+        text_ui.add(egui::Label::new(egui::RichText::new(artist_text.clone()).size(12.0).color(artist_color)).selectable(false).truncate())
+            .on_hover_text(full_tip);
 
         let mut duration_ui = ui.new_child(egui::UiBuilder::new().max_rect(duration_rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
         duration_ui.set_min_height(card_rect.height());
@@ -3777,11 +3780,33 @@ impl eframe::App for GuiAppImpl {
                 }
 
                 let dur_text = if has_duration { api::format_mm_ss(dur) } else { "--:--".to_string() };
-                ui.painter().text(
-                    egui::pos2(cx, time_cy),
-                    egui::Align2::CENTER_CENTER,
-                    format!("{} / {}", api::format_mm_ss(shown_pos), dur_text),
-                    theme::mono_font(11.0),
+                let cur_text = api::format_mm_ss(shown_pos);
+                let time_font = theme::mono_font(11.0);
+                let sep_text = " / ";
+                let cur_w = measure_label_width(ui, &cur_text, time_font.clone());
+                let sep_w = measure_label_width(ui, sep_text, time_font.clone());
+                let dur_w = measure_label_width(ui, &dur_text, time_font.clone());
+                let time_x = cx - (cur_w + sep_w + dur_w) * 0.5;
+                let tp = ui.painter();
+                tp.text(
+                    egui::pos2(time_x, time_cy),
+                    egui::Align2::LEFT_CENTER,
+                    cur_text,
+                    time_font.clone(),
+                    theme::TEXT.gamma_multiply(0.82),
+                );
+                tp.text(
+                    egui::pos2(time_x + cur_w, time_cy),
+                    egui::Align2::LEFT_CENTER,
+                    sep_text,
+                    time_font.clone(),
+                    theme::MUTED,
+                );
+                tp.text(
+                    egui::pos2(time_x + cur_w + sep_w, time_cy),
+                    egui::Align2::LEFT_CENTER,
+                    dur_text,
+                    time_font,
                     theme::MUTED,
                 );
 
@@ -4022,7 +4047,7 @@ impl eframe::App for GuiAppImpl {
                     ui.horizontal(|ui| {
                         ui.add_space(LIST_SIDE_INSET);
                         let field_w = (ui.available_width() - 120.0).max(160.0);
-                        let (rect, _) = ui.allocate_exact_size(egui::vec2(field_w, 28.0), egui::Sense::hover());
+                        let (rect, _) = ui.allocate_exact_size(egui::vec2(field_w, 30.0), egui::Sense::hover());
                         filter_rect = rect;
                         let resp = styled_search_field(ui, rect, &mut self.my_filter, ui.scope_id().with("vkmusic.filter"), FILTER_HINT);
                         if !self.my_filter.is_empty() {
