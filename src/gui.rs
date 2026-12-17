@@ -644,7 +644,7 @@ fn login_step_row(ui: &mut egui::Ui, number: usize, text: &str) {
 }
 
 fn styled_login_field(ui: &mut egui::Ui, rect: egui::Rect, id: egui::Id, value: &mut String, hint: &'static str, password: bool) -> egui::Response {
-    let radius = egui::CornerRadius::same(8);
+    let radius = egui::CornerRadius::same(10);
     ui.painter().rect_filled(rect, radius, theme::SURFACE);
     let text_rect = rect.shrink2(egui::vec2(10.0, 0.0));
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(text_rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
@@ -661,10 +661,18 @@ fn styled_login_field(ui: &mut egui::Ui, rect: egui::Rect, id: egui::Id, value: 
         )
     }).inner;
     let focused = resp.has_focus();
+    if focused {
+        ui.painter().rect_stroke(
+            rect.expand(3.0),
+            egui::CornerRadius::same(13),
+            egui::Stroke::new(2.0, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 46)),
+            egui::StrokeKind::Outside,
+        );
+    }
     ui.painter().rect_stroke(
         rect,
         radius,
-        egui::Stroke::new(1.0, if focused { theme::ACCENT } else { theme::BORDER }),
+        egui::Stroke::new(1.0, if focused { theme::ACCENT } else { theme::HAIRLINE }),
         egui::StrokeKind::Middle,
     );
     resp
@@ -2980,7 +2988,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                             ).selectable(false).wrap());
                             ui.add_space(4.0);
                             ui.add(egui::Label::new(
-                                egui::RichText::new(LOGIN_SUBHEADING).size(12.0).color(theme::MUTED),
+                                egui::RichText::new(LOGIN_SUBHEADING).size(12.0).color(theme::MUTED.lerp_to_gamma(theme::TEXT, 0.35)),
                             ).selectable(false).wrap());
                             ui.add_space(12.0);
 
@@ -3043,12 +3051,13 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                             }
 
                             ui.add_space(10.0);
+                            let note_color = theme::MUTED.lerp_to_gamma(theme::TEXT, 0.35);
                             ui.add(egui::Label::new(
-                                egui::RichText::new(LOGIN_PRIVACY).size(11.0).color(theme::MUTED),
+                                egui::RichText::new(LOGIN_PRIVACY).size(11.5).color(note_color),
                             ).selectable(false).wrap());
                             ui.add_space(6.0);
                             ui.add(egui::Label::new(
-                                egui::RichText::new(LOGIN_DISCLAIMER).size(11.0).color(theme::MUTED),
+                                egui::RichText::new(LOGIN_DISCLAIMER).size(11.5).color(note_color),
                             ).selectable(false).wrap());
                         });
                     });
@@ -3718,23 +3727,24 @@ impl eframe::App for GuiAppImpl {
                         self.jump_to_current_track();
                     }
                 }
+                let full_tip = if artist.is_empty() { title.clone() } else { format!("{} \u{2014} {}", artist, title) };
                 if !title.is_empty() {
                     left_ui.add(
                         egui::Label::new(
-                            egui::RichText::new(title)
-                                .font(theme::semibold_font(13.5))
+                            egui::RichText::new(title.clone())
+                                .font(theme::semibold_font(14.5))
                                 .color(if active { theme::TEXT } else { theme::MUTED }),
                         )
                         .selectable(false)
                         .truncate(),
-                    );
+                    ).on_hover_text(full_tip.clone());
                 }
                 if !artist.is_empty() {
                     left_ui.add(
-                        egui::Label::new(egui::RichText::new(artist).size(12.0).color(theme::MUTED))
+                        egui::Label::new(egui::RichText::new(artist.clone()).size(12.0).color(theme::MUTED))
                             .selectable(false)
                             .truncate(),
-                    );
+                    ).on_hover_text(full_tip);
                 }
 
                 let paused = self.now_playing.as_ref().map(|np| np.paused).unwrap_or(false);
@@ -3839,8 +3849,8 @@ impl eframe::App for GuiAppImpl {
                     egui::pos2(content.max.x, body_cy),
                     egui::Align2::RIGHT_CENTER,
                     format!("{pct}%"),
-                    egui::FontId::proportional(11.5),
-                    theme::MUTED,
+                    theme::mono_font(11.5),
+                    theme::MUTED.lerp_to_gamma(theme::TEXT, 0.35),
                 );
 
                 let mut status_parts: Vec<String> = Vec::new();
@@ -4150,9 +4160,16 @@ impl eframe::App for GuiAppImpl {
                                     let pl_count = self.playlists[i].count;
                                     let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, row_h), egui::Sense::click());
                                     let card_rect = rect.shrink2(egui::vec2(LIST_SIDE_INSET, 2.0));
-                                    let corner = egui::CornerRadius::same(8);
+                                    let corner = egui::CornerRadius::same(10);
                                     if resp.hovered() {
-                                        ui.painter().rect_filled(card_rect, corner, egui::Color32::from_white_alpha(11));
+                                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                                        ui.painter().rect_filled(card_rect, corner, egui::Color32::from_white_alpha(12));
+                                        ui.painter().rect_stroke(
+                                            card_rect,
+                                            corner,
+                                            egui::Stroke::new(1.0, egui::Color32::from_white_alpha(18)),
+                                            egui::StrokeKind::Inside,
+                                        );
                                     }
                                     let cover_size = 40.0;
                                     let cover_rect = egui::Rect::from_center_size(
@@ -4160,6 +4177,7 @@ impl eframe::App for GuiAppImpl {
                                         egui::vec2(cover_size, cover_size),
                                     );
                                     self.paint_cover(ui, cover_rect, pl_cover.as_deref(), false);
+                                    self.ensure_cjk_font(ui.ctx(), &pl_title);
                                     let c = pl_count.unwrap_or(0);
                                     let count_txt = format!("{} {}", c, tracks_word(c));
                                     let count_font = egui::FontId::proportional(12.0);
@@ -4176,7 +4194,7 @@ impl eframe::App for GuiAppImpl {
                                     title_ui.add(
                                         egui::Label::new(
                                             egui::RichText::new(pl_title)
-                                .font(theme::semibold_font(14.5))
+                                                .font(theme::semibold_font(14.0))
                                                 .color(theme::TEXT),
                                         )
                                         .selectable(false)
