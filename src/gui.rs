@@ -305,8 +305,10 @@ fn paint_bar(
         );
     }
     if handle {
-        painter.circle_filled(egui::pos2(fill_x, y), 6.0, egui::Color32::from_black_alpha(90));
-        painter.circle_filled(egui::pos2(fill_x, y), 4.8, egui::Color32::from_rgb(0xF5, 0xF5, 0xF7));
+        let pos = egui::pos2(fill_x, y);
+        painter.circle_filled(pos, 8.5, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 52));
+        painter.circle_filled(pos, 5.2, theme::ACCENT_HOVER);
+        painter.circle_filled(pos, 2.1, theme::BG);
     }
 }
 
@@ -700,20 +702,24 @@ fn transport_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, icon: Transpo
     let center = rect.center();
     let is_primary = matches!(icon, TransportIcon::Play | TransportIcon::Pause);
     if is_primary {
-        let fill = if !enabled {
-            theme::SURFACE
-        } else if hovered {
-            egui::Color32::WHITE
+        if enabled {
+            let r = rect.width() * 0.5 + if hovered { 1.0 } else { 0.0 };
+            let fill = if hovered { theme::ACCENT_HOVER } else { theme::ACCENT };
+            painter.circle_filled(center, r + 4.0, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 40));
+            painter.circle_filled(center, r, fill);
+            let glint = egui::Rect::from_center_size(
+                egui::pos2(center.x, center.y - r * 0.45),
+                egui::vec2(r * 0.9, r * 0.34),
+            );
+            painter.rect_filled(glint, egui::CornerRadius::same(6), egui::Color32::from_white_alpha(30));
         } else {
-            egui::Color32::from_rgb(0xF2, 0xF2, 0xF5)
-        };
-        let r = rect.width() * 0.5 + if hovered { 1.0 } else { 0.0 };
-        painter.circle_filled(center, r, fill);
+            painter.circle_filled(center, rect.width() * 0.5, theme::SURFACE);
+        }
     } else if hovered {
-        painter.circle_filled(center, rect.width() * 0.5, egui::Color32::from_white_alpha(18));
+        painter.circle_filled(center, rect.width() * 0.5, egui::Color32::from_white_alpha(22));
     }
     let color = if is_primary {
-        if enabled { egui::Color32::from_rgb(0x0E, 0x0E, 0x12) } else { theme::MUTED }
+        if enabled { theme::BG } else { theme::MUTED }
     } else if hovered {
         egui::Color32::WHITE
     } else if enabled {
@@ -2939,9 +2945,15 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 ui.add_space(top_gap);
                 egui::Frame::new()
                     .fill(theme::SURFACE)
-                    .stroke(egui::Stroke::new(1.0, theme::BORDER))
-                    .corner_radius(egui::CornerRadius::same(12))
-                    .inner_margin(egui::Margin::symmetric(24, 18))
+                    .stroke(egui::Stroke::new(1.0, theme::HAIRLINE))
+                    .corner_radius(egui::CornerRadius::same(theme::RADIUS_LG))
+                    .shadow(egui::epaint::Shadow {
+                        offset: [0, 12],
+                        blur: 32,
+                        spread: 0,
+                        color: egui::Color32::from_black_alpha(150),
+                    })
+                    .inner_margin(egui::Margin::symmetric(26, 20))
                     .show(ui, |ui| {
                         ui.vertical(|ui| {
                             ui.set_width(inner_w);
@@ -2959,7 +2971,9 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                                     theme::TEXT,
                                 );
                             });
-                            ui.add_space(14.0);
+                            ui.add_space(10.0);
+                            ui.separator();
+                            ui.add_space(12.0);
 
                             ui.add(egui::Label::new(
                                 egui::RichText::new(LOGIN_HEADING).font(theme::semibold_font(22.0)).color(theme::TEXT),
@@ -3535,7 +3549,7 @@ impl eframe::App for GuiAppImpl {
         }
 
         let panel_frame = egui::Frame::new()
-            .fill(egui::Color32::from_rgb(0x13, 0x13, 0x18))
+            .fill(theme::DECK)
             .stroke(egui::Stroke::NONE)
             .inner_margin(egui::Margin {
                 left: PANEL_MARGIN_X as i8,
@@ -3559,13 +3573,23 @@ impl eframe::App for GuiAppImpl {
                 let cover_dom = self.current_cover_medium()
                     .and_then(|url| self.cover_cache.dominant_color(url));
                 let ambient = cover_dom.unwrap_or(accent_rgb());
-                draw_ambient_wash(ui.painter(), full_bar, ambient, 56, 32);
-                ui.painter().line_segment(
+                draw_ambient_wash(ui.painter(), full_bar, ambient, 74, 40);
+                let p = ui.painter();
+                p.line_segment(
                     [
                         egui::pos2(full_bar.min.x, top_y + 0.5),
                         egui::pos2(full_bar.max.x, top_y + 0.5),
                     ],
-                    egui::Stroke::new(1.0, egui::Color32::from_white_alpha(24)),
+                    egui::Stroke::new(1.0, theme::BORDER),
+                );
+                let rule_w = (full_bar.width() * 0.3).clamp(40.0, 260.0);
+                let rule_cx = full_bar.center().x;
+                p.line_segment(
+                    [
+                        egui::pos2(rule_cx - rule_w * 0.5, top_y + 0.5),
+                        egui::pos2(rule_cx + rule_w * 0.5, top_y + 0.5),
+                    ],
+                    egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 84)),
                 );
 
                 let has_duration = self.now_playing.as_ref()
@@ -3666,9 +3690,9 @@ impl eframe::App for GuiAppImpl {
                 };
                 self.ensure_cjk_font(ui.ctx(), &title);
                 self.ensure_cjk_font(ui.ctx(), &artist);
-                let cover_size = 52.0;
+                let cover_size = 56.0;
                 let cover_rect = egui::Rect::from_center_size(
-                    egui::pos2(content.min.x + 26.0, body_cy),
+                    egui::pos2(content.min.x + 28.0, body_cy),
                     egui::vec2(cover_size, cover_size),
                 );
                 let current_cover = self.current_cover_medium().map(str::to_owned);
@@ -4152,7 +4176,7 @@ impl eframe::App for GuiAppImpl {
                                     title_ui.add(
                                         egui::Label::new(
                                             egui::RichText::new(pl_title)
-                                                .font(theme::semibold_font(13.5))
+                                .font(theme::semibold_font(14.5))
                                                 .color(theme::TEXT),
                                         )
                                         .selectable(false)

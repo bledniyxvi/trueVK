@@ -6,6 +6,7 @@ pub const APP_NAME: &str = "trueVK";
 
 pub const BG: egui::Color32 = egui::Color32::from_rgb(0x0B, 0x0B, 0x0F);
 pub const PANEL: egui::Color32 = egui::Color32::from_rgb(0x10, 0x10, 0x15);
+pub const DECK: egui::Color32 = egui::Color32::from_rgb(0x0E, 0x0E, 0x13);
 pub const SURFACE: egui::Color32 = egui::Color32::from_rgb(0x16, 0x16, 0x1D);
 pub const SURFACE_HIGH: egui::Color32 = egui::Color32::from_rgb(0x1E, 0x1E, 0x28);
 pub const HOVER: egui::Color32 = egui::Color32::from_rgb(0x1C, 0x1C, 0x25);
@@ -21,6 +22,7 @@ pub const WARN: egui::Color32 = egui::Color32::from_rgb(0xFF, 0xB0, 0x20);
 
 pub const RADIUS_SM: u8 = 8;
 pub const RADIUS_MD: u8 = 12;
+pub const RADIUS_LG: u8 = 16;
 
 const INTER_REGULAR: &[u8] = include_bytes!("../assets/fonts/Inter-Regular.ttf");
 const INTER_SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/Inter-SemiBold.ttf");
