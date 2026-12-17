@@ -53,3 +53,11 @@
     cargo build --release
 
 Готовый файл появится в `target\release\truevk.exe`.
+
+## Автор
+
+Проект разработан и поддерживается **bledniyxvi** — [github.com/bledniyxvi](https://github.com/bledniyxvi).
+
+## Лицензия
+
+Проект распространяется под лицензией [MIT](LICENSE). Полный текст — в файле [LICENSE](LICENSE).
