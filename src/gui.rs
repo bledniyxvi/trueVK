@@ -185,7 +185,7 @@ const TOP_BAR_H: f32 = 48.0;
 const TOP_TAB_GAP: f32 = 6.0;
 const TOP_MENU_SIZE: f32 = 28.0;
 const PANEL_MARGIN_X: f32 = 16.0;
-const PANEL_HEIGHT: f32 = 104.0;
+const PANEL_HEIGHT: f32 = 132.0;
 const LOGIN_OPEN_LABEL: &str = "\u{41e}\u{442}\u{43a}\u{440}\u{44b}\u{442}\u{44c}\u{20}\u{56}\u{4b}";
 const LOGIN_COPY_LABEL: &str = "\u{421}\u{43a}\u{43e}\u{43f}\u{438}\u{440}\u{43e}\u{432}\u{430}\u{442}\u{44c}\u{20}\u{441}\u{441}\u{44b}\u{43b}\u{43a}\u{443}";
 const LOGIN_PASTE_LABEL: &str = "\u{412}\u{441}\u{442}\u{430}\u{432}\u{438}\u{442}\u{44c}";
@@ -3866,18 +3866,30 @@ impl eframe::App for GuiAppImpl {
                 let dur = self.now_playing.as_ref().and_then(|np| np.duration_secs).unwrap_or(pos.max(1));
                 let shown_pos = self.seek_drag.unwrap_or(pos).min(dur.max(1));
                 let fraction = if has_duration { shown_pos as f32 / dur.max(1) as f32 } else { 0.0 };
-                let body_cy = top_y + 43.0;
-                let btn_cy = top_y + 36.0;
-                let progress_y = top_y + 80.0;
-                let center_half = 118.0;
                 let cx = content.center().x;
-                let right_w = 148.0;
-                let right_min_x = content.max.x - right_w;
-                let left_max_x = (cx - center_half - 12.0).max(content.min.x + 132.0);
-                let bar_half = 70.0;
-                let progress_rect = egui::Rect::from_min_size(
-                    egui::pos2(cx - bar_half, progress_y - 8.0),
-                    egui::vec2(bar_half * 2.0, 16.0),
+                let cover_size = 62.0;
+                let cover_cy = top_y + 39.0;
+                let text_cy = top_y + 34.0;
+                let btn_cy = top_y + 77.0;
+                let volume_cy = top_y + 27.0;
+                let progress_y = top_y + 114.0;
+                let time_font = theme::mono_font(12.5);
+                let time_lane = 44.0;
+                let seek_inset = time_lane + 10.0;
+                let seek_x0 = content.min.x + seek_inset;
+                let seek_x1 = content.max.x - seek_inset;
+                let progress_rect = egui::Rect::from_min_max(
+                    egui::pos2(seek_x0, progress_y - 12.0),
+                    egui::pos2(seek_x1.max(seek_x0 + 40.0), progress_y + 12.0),
+                );
+                let pct_font = theme::mono_font(11.5);
+                let pct_lane = 32.0;
+                let vol_bar_w = 88.0;
+                let vol_bar_right = content.max.x - pct_lane - 8.0;
+                let vol_bar_left = vol_bar_right - vol_bar_w;
+                let speaker_rect = egui::Rect::from_center_size(
+                    egui::pos2(vol_bar_left - 8.0 - 13.0, volume_cy),
+                    egui::vec2(26.0, 26.0),
                 );
                 let seek_resp = ui.interact(progress_rect, ui.make_persistent_id("bottom.seek"), egui::Sense::click_and_drag());
                 let seek_active = has_duration && (seek_resp.hovered() || seek_resp.dragged());
@@ -3892,7 +3904,7 @@ impl eframe::App for GuiAppImpl {
                     progress_rect.max.x,
                     progress_y,
                     fraction,
-                    if seek_active { 5.0 } else { 2.5 },
+                    4.0,
                     seek_fill,
                     seek_active,
                 );
@@ -3954,25 +3966,27 @@ impl eframe::App for GuiAppImpl {
                 };
                 self.ensure_cjk_font(ui.ctx(), &title);
                 self.ensure_cjk_font(ui.ctx(), &artist);
-                let cover_size = 64.0;
                 let cover_rect = egui::Rect::from_center_size(
-                    egui::pos2(content.min.x + cover_size * 0.5, body_cy),
+                    egui::pos2(content.min.x + cover_size * 0.5, cover_cy),
                     egui::vec2(cover_size, cover_size),
                 );
                 let current_cover = self.current_cover_medium().map(str::to_owned);
                 self.paint_cover(ui, cover_rect, current_cover.as_deref(), false);
                 let text_left = cover_rect.max.x + 12.0;
-                let text_right = left_max_x.max(text_left + 48.0);
+                let text_right = (speaker_rect.min.x - 12.0).max(text_left + 48.0);
                 let text_h = 38.0;
                 let text_rect = egui::Rect::from_min_max(
-                    egui::pos2(text_left, body_cy - text_h * 0.5),
-                    egui::pos2(text_right, body_cy + text_h * 0.5),
+                    egui::pos2(text_left, text_cy - text_h * 0.5),
+                    egui::pos2(text_right, text_cy + text_h * 0.5),
                 );
                 let mut left_ui = ui.new_child(egui::UiBuilder::new().max_rect(text_rect).layout(egui::Layout::top_down(egui::Align::LEFT)));
                 left_ui.spacing_mut().item_spacing.y = 2.0;
                 let has_track = self.now_playing.as_ref().map(|np| np.track_id.is_some()).unwrap_or(false);
                 if has_track {
-                    let jump_rect = egui::Rect::from_min_max(cover_rect.min, egui::pos2(text_rect.max.x, cover_rect.max.y));
+                    let jump_rect = egui::Rect::from_min_max(
+                        cover_rect.min,
+                        egui::pos2(text_rect.max.x, cover_rect.max.y.min(btn_cy - 16.0)),
+                    );
                     let jump_resp = ui.interact(jump_rect, ui.make_persistent_id("bottom.jump"), egui::Sense::click());
                     let jump_resp = jump_resp.on_hover_text(JUMP_TO_CURRENT_TOOLTIP);
                     if jump_resp.hovered() {
@@ -3987,7 +4001,7 @@ impl eframe::App for GuiAppImpl {
                     left_ui.add(
                         egui::Label::new(
                             egui::RichText::new(title.clone())
-                                .font(theme::semibold_font(14.5))
+                                .font(theme::semibold_font(15.5))
                                 .color(if active { theme::TEXT } else { theme::MUTED }),
                         )
                         .selectable(false)
@@ -3996,7 +4010,7 @@ impl eframe::App for GuiAppImpl {
                 }
                 if !artist.is_empty() {
                     left_ui.add(
-                        egui::Label::new(egui::RichText::new(artist.clone()).size(12.0).color(theme::MUTED))
+                        egui::Label::new(egui::RichText::new(artist.clone()).size(12.5).color(theme::MUTED))
                             .selectable(false)
                             .truncate(),
                     ).on_hover_text(full_tip);
@@ -4007,11 +4021,11 @@ impl eframe::App for GuiAppImpl {
                 let play_tooltip = if matches!(play_icon, TransportIcon::Play) { PLAY_TOOLTIP } else { PAUSE_TOOLTIP };
                 let play_enabled = self.now_playing.is_some() || self.restored_track.is_some();
                 let side_enabled = self.now_playing.is_some();
-                let shuffle_rect = egui::Rect::from_center_size(egui::pos2(cx - 94.0, btn_cy), egui::vec2(28.0, 28.0));
-                let prev_rect = egui::Rect::from_center_size(egui::pos2(cx - 52.0, btn_cy), egui::vec2(30.0, 30.0));
-                let play_rect = egui::Rect::from_center_size(egui::pos2(cx, btn_cy), egui::vec2(38.0, 38.0));
-                let next_rect = egui::Rect::from_center_size(egui::pos2(cx + 52.0, btn_cy), egui::vec2(30.0, 30.0));
-                let repeat_rect = egui::Rect::from_center_size(egui::pos2(cx + 94.0, btn_cy), egui::vec2(28.0, 28.0));
+                let shuffle_rect = egui::Rect::from_center_size(egui::pos2(cx - 98.0, btn_cy), egui::vec2(28.0, 28.0));
+                let prev_rect = egui::Rect::from_center_size(egui::pos2(cx - 54.0, btn_cy), egui::vec2(32.0, 32.0));
+                let play_rect = egui::Rect::from_center_size(egui::pos2(cx, btn_cy), egui::vec2(42.0, 42.0));
+                let next_rect = egui::Rect::from_center_size(egui::pos2(cx + 54.0, btn_cy), egui::vec2(32.0, 32.0));
+                let repeat_rect = egui::Rect::from_center_size(egui::pos2(cx + 98.0, btn_cy), egui::vec2(28.0, 28.0));
                 let shuffle_tip = if self.shuffle { SHUFFLE_ON_TOOLTIP } else { SHUFFLE_OFF_TOOLTIP };
                 if mode_button(ui, shuffle_rect, "bottom.shuffle", ModeIcon::Shuffle, self.shuffle, shuffle_tip) {
                     self.toggle_shuffle();
@@ -4045,27 +4059,22 @@ impl eframe::App for GuiAppImpl {
 
                 let dur_text = if has_duration { api::format_mm_ss(dur) } else { "--:--".to_string() };
                 let cur_text = api::format_mm_ss(shown_pos);
-                let time_font = theme::mono_font(11.0);
                 let tp = ui.painter();
                 tp.text(
-                    egui::pos2(cx - 78.0, progress_y),
+                    egui::pos2(seek_x0 - 10.0, progress_y),
                     egui::Align2::RIGHT_CENTER,
                     cur_text,
                     time_font.clone(),
                     theme::TEXT_SOFT,
                 );
                 tp.text(
-                    egui::pos2(cx + 78.0, progress_y),
+                    egui::pos2(seek_x1 + 10.0, progress_y),
                     egui::Align2::LEFT_CENTER,
                     dur_text,
                     time_font,
                     theme::MUTED,
                 );
 
-                let speaker_rect = egui::Rect::from_center_size(
-                    egui::pos2(right_min_x + 12.0, body_cy),
-                    egui::vec2(26.0, 26.0),
-                );
                 let muted = self.volume <= 0.0;
                 draw_speaker(ui.painter(), speaker_rect.center(), muted);
                 let speaker_resp = ui.interact(speaker_rect, ui.make_persistent_id("bottom.mute"), egui::Sense::click())
@@ -4093,8 +4102,8 @@ impl eframe::App for GuiAppImpl {
                 }
 
                 let vol_bar_rect = egui::Rect::from_center_size(
-                    egui::pos2(right_min_x + 70.0, body_cy),
-                    egui::vec2(84.0, 20.0),
+                    egui::pos2((vol_bar_left + vol_bar_right) * 0.5, volume_cy),
+                    egui::vec2(vol_bar_w, 20.0),
                 );
                 let vol_resp = ui.interact(vol_bar_rect, ui.make_persistent_id("bottom.volume"), egui::Sense::click_and_drag());
                 let vol_active = vol_resp.hovered() || vol_resp.dragged();
@@ -4102,7 +4111,7 @@ impl eframe::App for GuiAppImpl {
                     ui.painter(),
                     vol_bar_rect.min.x,
                     vol_bar_rect.max.x,
-                    body_cy,
+                    volume_cy,
                     self.volume,
                     if vol_active { 4.0 } else { 2.5 },
                     if vol_active { seek_fill } else { theme::TEXT_SOFT },
@@ -4123,10 +4132,10 @@ impl eframe::App for GuiAppImpl {
                 }
                 let pct = (self.volume * 100.0).round().clamp(0.0, 100.0) as i32;
                 ui.painter().text(
-                    egui::pos2(content.max.x, body_cy),
+                    egui::pos2(content.max.x, volume_cy),
                     egui::Align2::RIGHT_CENTER,
                     format!("{pct}%"),
-                    theme::mono_font(11.0),
+                    pct_font,
                     theme::MUTED,
                 );
 
