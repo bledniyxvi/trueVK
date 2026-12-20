@@ -34,18 +34,21 @@ const HOTKEY_NAME_PLAY_PAUSE: &str = "\u{041f}\u{0443}\u{0441}\u{043a}/\u{043f}\
 const HOTKEY_NAME_STOP: &str = "\u{0421}\u{0442}\u{043e}\u{043f}";
 const HOTKEY_NAME_NEXT: &str = "\u{0414}\u{0430}\u{043b}\u{0435}\u{0435}";
 const HOTKEY_NAME_PREV: &str = "\u{041d}\u{0430}\u{0437}\u{0430}\u{0434}";
-const SHUFFLE_LABEL: &str = "\u{041F}\u{0435}\u{0440}\u{0435}\u{043C}\u{0435}\u{0448}\u{0430}\u{0442}\u{044C}";
 const REC_NO_SUITABLE_TRACKS_TEXT: &str = "\u{0411}\u{043E}\u{043B}\u{044C}\u{0448}\u{0435} \u{043D}\u{0435}\u{0442} \u{043F}\u{043E}\u{0434}\u{0445}\u{043E}\u{0434}\u{044F}\u{0449}\u{0438}\u{0445} \u{0442}\u{0440}\u{0435}\u{043A}\u{043E}\u{0432}";
 const TRACK_ROW_HEIGHT: f32 = 54.0;
-const LIST_SIDE_INSET: f32 = 10.0;
+const LIST_SIDE_INSET: f32 = 12.0;
 const ADD_TRACK_TOOLTIP: &str = "\u{0414}\u{043E}\u{0431}\u{0430}\u{0432}\u{0438}\u{0442}\u{044C} \u{0432} \u{043C}\u{043E}\u{044E} \u{043C}\u{0443}\u{0437}\u{044B}\u{043A}\u{0443}";
 const REMOVE_TRACK_TOOLTIP: &str = "\u{0423}\u{0434}\u{0430}\u{043B}\u{0438}\u{0442}\u{044C}";
 const NOTHING_PLAYING_TEXT: &str = "\u{041D}\u{0438}\u{0447}\u{0435}\u{0433}\u{043E} \u{043D}\u{0435} \u{0438}\u{0433}\u{0440}\u{0430}\u{0435}\u{0442}";
 const PREV_TOOLTIP: &str = "\u{041F}\u{0440}\u{0435}\u{0434}\u{044B}\u{0434}\u{0443}\u{0449}\u{0438}\u{0439}";
-const PLAY_TOOLTIP: &str = "\u{0418}\u{0433}\u{0440}\u{0430}\u{0442}\u{044C}";
-const PAUSE_TOOLTIP: &str = "\u{041F}\u{0430}\u{0443}\u{0437}\u{0430}";
+const PLAY_TOOLTIP: &str = "\u{0418}\u{0433}\u{0440}\u{0430}\u{0442}\u{044C}  \u{00B7}  \u{041F}\u{0440}\u{043E}\u{0431}\u{0435}\u{043B}";
+const PAUSE_TOOLTIP: &str = "\u{041F}\u{0430}\u{0443}\u{0437}\u{0430}  \u{00B7}  \u{041F}\u{0440}\u{043E}\u{0431}\u{0435}\u{043B}";
 const NEXT_TOOLTIP: &str = "\u{0421}\u{043B}\u{0435}\u{0434}\u{0443}\u{044E}\u{0449}\u{0438}\u{0439}";
-const REPEAT_LABEL: &str = "\u{041F}\u{043E}\u{0432}\u{0442}\u{043E}\u{0440}";
+const SHUFFLE_ON_TOOLTIP: &str = "\u{041F}\u{0435}\u{0440}\u{0435}\u{043C}\u{0435}\u{0448}\u{0438}\u{0432}\u{0430}\u{043D}\u{0438}\u{0435} \u{0432}\u{043A}\u{043B}\u{044E}\u{0447}\u{0435}\u{043D}\u{043E}";
+const SHUFFLE_OFF_TOOLTIP: &str = "\u{041F}\u{0435}\u{0440}\u{0435}\u{043C}\u{0435}\u{0448}\u{0438}\u{0432}\u{0430}\u{043D}\u{0438}\u{0435} \u{0432}\u{044B}\u{043A}\u{043B}\u{044E}\u{0447}\u{0435}\u{043D}\u{043E}";
+const REPEAT_OFF_TOOLTIP: &str = "\u{041F}\u{043E}\u{0432}\u{0442}\u{043E}\u{0440} \u{0432}\u{044B}\u{043A}\u{043B}\u{044E}\u{0447}\u{0435}\u{043D}";
+const REPEAT_ALL_TOOLTIP: &str = "\u{041F}\u{043E}\u{0432}\u{0442}\u{043E}\u{0440} \u{0432}\u{0441}\u{0435}\u{0445} \u{0442}\u{0440}\u{0435}\u{043A}\u{043E}\u{0432}";
+const REPEAT_ONE_TOOLTIP: &str = "\u{041F}\u{043E}\u{0432}\u{0442}\u{043E}\u{0440} \u{043E}\u{0434}\u{043D}\u{043E}\u{0433}\u{043E} \u{0442}\u{0440}\u{0435}\u{043A}\u{0430}";
 const MUTE_TOOLTIP: &str = "\u{0412}\u{044B}\u{043A}\u{043B}\u{044E}\u{0447}\u{0438}\u{0442}\u{044C} \u{0437}\u{0432}\u{0443}\u{043A}";
 const UNMUTE_TOOLTIP: &str = "\u{0412}\u{043A}\u{043B}\u{044E}\u{0447}\u{0438}\u{0442}\u{044C} \u{0437}\u{0432}\u{0443}\u{043A}";
 const MENU_TOOLTIP: &str = "\u{041C}\u{0435}\u{043D}\u{044E}";
@@ -59,6 +62,98 @@ const LOGOUT_LABEL: &str = "\u{0412}\u{044B}\u{0439}\u{0442}\u{0438}";
 const FILTER_HINT: &str = "\u{041F}\u{043E}\u{0438}\u{0441}\u{043A} \u{043F}\u{043E} \u{043C}\u{043E}\u{0435}\u{0439} \u{043C}\u{0443}\u{0437}\u{044B}\u{043A}\u{0435}";
 const SEARCH_HINT: &str = "\u{041F}\u{043E}\u{0438}\u{0441}\u{043A} \u{0442}\u{0440}\u{0435}\u{043A}\u{043E}\u{0432} \u{0432} VK";
 const JUMP_TO_CURRENT_TOOLTIP: &str = "\u{041F}\u{0435}\u{0440}\u{0435}\u{0439}\u{0442}\u{0438} \u{043A} \u{0442}\u{0435}\u{043A}\u{0443}\u{0449}\u{0435}\u{043C}\u{0443} \u{0442}\u{0440}\u{0435}\u{043A}\u{0443}";
+const TAB_MY_MUSIC_LABEL: &str = "\u{041C}\u{043E}\u{044F} \u{043C}\u{0443}\u{0437}\u{044B}\u{043A}\u{0430}";
+const TAB_PLAYLISTS_LABEL: &str = "\u{041F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{044B}";
+const TAB_SEARCH_LABEL: &str = "\u{041F}\u{043E}\u{0438}\u{0441}\u{043A}";
+const TAB_RECOMMENDATIONS_LABEL: &str = "\u{0420}\u{0435}\u{043A}\u{043E}\u{043C}\u{0435}\u{043D}\u{0434}\u{0430}\u{0446}\u{0438}\u{0438}";
+const BACK_LABEL: &str = "\u{041D}\u{0430}\u{0437}\u{0430}\u{0434}";
+const FIND_LABEL: &str = "\u{041D}\u{0430}\u{0439}\u{0442}\u{0438}";
+const REFRESH_LABEL: &str = "\u{041E}\u{0431}\u{043D}\u{043E}\u{0432}\u{0438}\u{0442}\u{044C}";
+const RETRY_LABEL: &str = "\u{041F}\u{043E}\u{0432}\u{0442}\u{043E}\u{0440}\u{0438}\u{0442}\u{044C}";
+const SEARCH_FOUND_PREFIX: &str = "\u{041D}\u{0430}\u{0439}\u{0434}\u{0435}\u{043D}\u{043E}: ";
+const UNAVAILABLE_BADGE: &str = "\u{043D}\u{0435}\u{0434}\u{043E}\u{0441}\u{0442}\u{0443}\u{043F}\u{0435}\u{043D}";
+const UNAVAILABLE_TOOLTIP: &str = "\u{041D}\u{0435}\u{0434}\u{043E}\u{0441}\u{0442}\u{0443}\u{043F}\u{0435}\u{043D} \u{0432} VK";
+const ERR_MY_MUSIC_SUB: &str = "\u{041F}\u{0440}\u{043E}\u{0432}\u{0435}\u{0440}\u{044C}\u{0442}\u{0435} \u{043F}\u{043E}\u{0434}\u{043A}\u{043B}\u{044E}\u{0447}\u{0435}\u{043D}\u{0438}\u{0435} \u{043A} \u{0438}\u{043D}\u{0442}\u{0435}\u{0440}\u{043D}\u{0435}\u{0442}\u{0443}";
+const ERR_RETRY_SUB: &str = "\u{041F}\u{043E}\u{043F}\u{0440}\u{043E}\u{0431}\u{0443}\u{0439}\u{0442}\u{0435} \u{0435}\u{0449}\u{0451} \u{0440}\u{0430}\u{0437}";
+const ERR_MY_MUSIC_MAIN: &str = "\u{041D}\u{0435} \u{0443}\u{0434}\u{0430}\u{043B}\u{043E}\u{0441}\u{044C} \u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{0438}\u{0442}\u{044C} \u{043C}\u{0443}\u{0437}\u{044B}\u{043A}\u{0443}";
+const ERR_PLAYLISTS_MAIN: &str = "\u{041D}\u{0435} \u{0443}\u{0434}\u{0430}\u{043B}\u{043E}\u{0441}\u{044C} \u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{0438}\u{0442}\u{044C} \u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{044B}";
+const ERR_PLAYLIST_MAIN: &str = "\u{041D}\u{0435} \u{0443}\u{0434}\u{0430}\u{043B}\u{043E}\u{0441}\u{044C} \u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{0438}\u{0442}\u{044C} \u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}";
+const ERR_SEARCH_MAIN: &str = "\u{041F}\u{043E}\u{0438}\u{0441}\u{043A} \u{043D}\u{0435} \u{0443}\u{0434}\u{0430}\u{043B}\u{0441}\u{044F}";
+const ERR_REC_MAIN: &str = "\u{0420}\u{0435}\u{043A}\u{043E}\u{043C}\u{0435}\u{043D}\u{0434}\u{0430}\u{0446}\u{0438}\u{0438} \u{043D}\u{0435} \u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{0438}\u{043B}\u{0438}\u{0441}\u{044C}";
+const NO_CONNECTION_TEXT: &str = "\u{041D}\u{0435}\u{0442} \u{043F}\u{043E}\u{0434}\u{043A}\u{043B}\u{044E}\u{0447}\u{0435}\u{043D}\u{0438}\u{044F} \u{043A} \u{0438}\u{043D}\u{0442}\u{0435}\u{0440}\u{043D}\u{0435}\u{0442}\u{0443}";
+const VK_SLOW_TEXT: &str = "VK \u{043D}\u{0435} \u{043E}\u{0442}\u{0432}\u{0435}\u{0447}\u{0430}\u{0435}\u{0442}. \u{041F}\u{043E}\u{043F}\u{0440}\u{043E}\u{0431}\u{0443}\u{0439}\u{0442}\u{0435} \u{0435}\u{0449}\u{0451} \u{0440}\u{0430}\u{0437}";
+const VK_CAPTCHA_TEXT: &str = "VK \u{043F}\u{0440}\u{043E}\u{0441}\u{0438}\u{0442} \u{043F}\u{043E}\u{0434}\u{0442}\u{0432}\u{0435}\u{0440}\u{0434}\u{0438}\u{0442}\u{044C}, \u{0447}\u{0442}\u{043E} \u{0432}\u{044B} \u{043D}\u{0435} \u{0440}\u{043E}\u{0431}\u{043E}\u{0442}";
+const LOAD_FAILED_TEXT: &str = "\u{0421}\u{0435}\u{0440}\u{0432}\u{0438}\u{0441} VK \u{0432}\u{0440}\u{0435}\u{043C}\u{0435}\u{043D}\u{043D}\u{043E} \u{043D}\u{0435}\u{0434}\u{043E}\u{0441}\u{0442}\u{0443}\u{043F}\u{0435}\u{043D}";
+const SESSION_EXPIRED_TEXT: &str = "\u{0421}\u{0435}\u{0441}\u{0441}\u{0438}\u{044F} \u{0438}\u{0441}\u{0442}\u{0435}\u{043A}\u{043B}\u{0430}. \u{0412}\u{043E}\u{0439}\u{0434}\u{0438}\u{0442}\u{0435} \u{0441}\u{043D}\u{043E}\u{0432}\u{0430}";
+const SAVE_MP3_FAILED_TEXT: &str = "\u{041D}\u{0435} \u{0443}\u{0434}\u{0430}\u{043B}\u{043E}\u{0441}\u{044C} \u{0441}\u{043E}\u{0445}\u{0440}\u{0430}\u{043D}\u{0438}\u{0442}\u{044C} MP3";
+const PLAYBACK_FAILED_TEXT: &str = "\u{041D}\u{0435} \u{0443}\u{0434}\u{0430}\u{043B}\u{043E}\u{0441}\u{044C} \u{0432}\u{043E}\u{0441}\u{043F}\u{0440}\u{043E}\u{0438}\u{0437}\u{0432}\u{0435}\u{0441}\u{0442}\u{0438} \u{0442}\u{0440}\u{0435}\u{043A}";
+const LIST_LOAD_FAILED_TEXT: &str = "\u{041D}\u{0435} \u{0443}\u{0434}\u{0430}\u{043B}\u{043E}\u{0441}\u{044C} \u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{0438}\u{0442}\u{044C} \u{0441}\u{043F}\u{0438}\u{0441}\u{043E}\u{043A}";
+const UPDATE_FAILED_TEXT: &str = "\u{041D}\u{0435} \u{0443}\u{0434}\u{0430}\u{043B}\u{043E}\u{0441}\u{044C} \u{043E}\u{0431}\u{043D}\u{043E}\u{0432}\u{0438}\u{0442}\u{044C} \u{043F}\u{0440}\u{0438}\u{043B}\u{043E}\u{0436}\u{0435}\u{043D}\u{0438}\u{0435}";
+const MEDIA_KEYS_UNAVAILABLE_TEXT: &str = "\u{041C}\u{0435}\u{0434}\u{0438}\u{0430}-\u{043A}\u{043B}\u{0430}\u{0432}\u{0438}\u{0448}\u{0438} \u{043D}\u{0435}\u{0434}\u{043E}\u{0441}\u{0442}\u{0443}\u{043F}\u{043D}\u{044B}";
+const MEDIA_KEYS_BUSY_TEXT: &str = "\u{041C}\u{0435}\u{0434}\u{0438}\u{0430}-\u{043A}\u{043B}\u{0430}\u{0432}\u{0438}\u{0448}\u{0438} \u{0437}\u{0430}\u{043D}\u{044F}\u{0442}\u{044B} \u{0434}\u{0440}\u{0443}\u{0433}\u{043E}\u{0439} \u{043F}\u{0440}\u{043E}\u{0433}\u{0440}\u{0430}\u{043C}\u{043C}\u{043E}\u{0439}";
+const TRAY_UNAVAILABLE_TEXT: &str = "\u{0417}\u{043D}\u{0430}\u{0447}\u{043E}\u{043A} \u{0432} \u{0442}\u{0440}\u{0435}\u{0435} \u{043D}\u{0435}\u{0434}\u{043E}\u{0441}\u{0442}\u{0443}\u{043F}\u{0435}\u{043D}";
+
+fn playlists_word(n: u64) -> &'static str {
+    let mod10 = n % 10;
+    let mod100 = n % 100;
+    if mod10 == 1 && mod100 != 11 {
+        "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}"
+    } else if (2..=4).contains(&mod10) && !(12..=14).contains(&mod100) {
+        "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{0430}"
+    } else {
+        "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{043E}\u{0432}"
+    }
+}
+
+fn friendly_status(text: &str) -> String {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let lower = trimmed.to_lowercase();
+    if lower.starts_with("\u{0441}\u{043E}\u{0445}\u{0440}\u{0430}\u{043D}\u{0435}\u{043D}\u{043E}") || lower.starts_with("\u{0441}\u{043E}\u{0445}\u{0440}\u{0430}\u{043D}\u{0435}\u{043D}\u{0438}\u{0435}") {
+        return trimmed.to_string();
+    }
+    if lower.starts_with("\u{043C}\u{0435}\u{0434}\u{0438}\u{0430}-\u{043A}\u{043B}\u{0430}\u{0432}\u{0438}\u{0448}\u{0438} \u{043D}\u{0435}\u{0434}\u{043E}\u{0441}\u{0442}\u{0443}\u{043F}\u{043D}") {
+        return MEDIA_KEYS_UNAVAILABLE_TEXT.to_string();
+    }
+    if lower.starts_with("\u{043C}\u{0435}\u{0434}\u{0438}\u{0430}-\u{043A}\u{043B}\u{0430}\u{0432}\u{0438}\u{0448}\u{0438} \u{0437}\u{0430}\u{043D}\u{044F}\u{0442}") {
+        return MEDIA_KEYS_BUSY_TEXT.to_string();
+    }
+    if lower.starts_with("\u{0442}\u{0440}\u{0435}\u{0439}") && lower.contains("\u{043D}\u{0435}\u{0434}\u{043E}\u{0441}\u{0442}\u{0443}\u{043F}") {
+        return TRAY_UNAVAILABLE_TEXT.to_string();
+    }
+    if lower.starts_with("\u{043E}\u{0448}\u{0438}\u{0431}\u{043A}\u{0430} \u{043E}\u{0431}\u{043D}\u{043E}\u{0432}\u{043B}\u{0435}\u{043D}\u{0438}\u{044F}") || lower.starts_with("\u{043D}\u{0435}\u{0442} \u{043F}\u{0440}\u{0430}\u{0432} \u{043D}\u{0430} \u{0437}\u{0430}\u{043F}\u{0438}\u{0441}\u{044C}") {
+        return UPDATE_FAILED_TEXT.to_string();
+    }
+    if lower.starts_with("\u{043D}\u{0435} \u{0443}\u{0434}\u{0430}\u{043B}\u{043E}\u{0441}\u{044C} \u{0441}\u{043E}\u{0445}\u{0440}\u{0430}\u{043D}\u{0438}\u{0442}\u{044C}") {
+        return SAVE_MP3_FAILED_TEXT.to_string();
+    }
+    if lower.starts_with("\u{043D}\u{0435} \u{0443}\u{0434}\u{0430}\u{043B}\u{043E}\u{0441}\u{044C} \u{0432}\u{043E}\u{0441}\u{043F}\u{0440}\u{043E}\u{0438}\u{0437}\u{0432}\u{0435}\u{0441}\u{0442}\u{0438}") {
+        return PLAYBACK_FAILED_TEXT.to_string();
+    }
+    if (lower.contains("\u{0442}\u{043E}\u{043A}\u{0435}\u{043D}") || lower.contains("token") || lower.contains("authorization failed"))
+        && (lower.contains("\u{0438}\u{0441}\u{0442}\u{0435}\u{043A}") || lower.contains("\u{043D}\u{0435} \u{043D}\u{0430}\u{0439}\u{0434}\u{0435}\u{043D}") || lower.contains("expired") || lower.contains("invalid"))
+    {
+        return SESSION_EXPIRED_TEXT.to_string();
+    }
+    if lower.contains("\u{043D}\u{0435}\u{0442} \u{0441}\u{043E}\u{0435}\u{0434}\u{0438}\u{043D}\u{0435}\u{043D}\u{0438}\u{044F}") || lower.contains("error sending request") || lower.contains("failed to lookup") || lower.contains("dns error") {
+        return NO_CONNECTION_TEXT.to_string();
+    }
+    if lower.contains("\u{0442}\u{0430}\u{0439}\u{043C}\u{0430}\u{0443}\u{0442}") || lower.contains("timed out") || lower.contains("timeout") {
+        return VK_SLOW_TEXT.to_string();
+    }
+    if lower.contains("\u{043A}\u{0430}\u{043F}\u{0447}") || lower.contains("captcha") {
+        return VK_CAPTCHA_TEXT.to_string();
+    }
+    if lower.contains("vk api") || lower.contains("json") || lower.contains("http") || lower.contains("response") {
+        if lower.contains("\u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}") {
+            return LIST_LOAD_FAILED_TEXT.to_string();
+        }
+        return LOAD_FAILED_TEXT.to_string();
+    }
+    trimmed.to_string()
+}
 
 fn tracks_word(n: u64) -> &'static str {
     let mod10 = n % 10;
@@ -82,13 +177,15 @@ const EMPTY_SEARCH_NONE_MAIN: &str = "\u{043D}\u{0438}\u{0447}\u{0435}\u{0433}\u
 const EMPTY_SEARCH_NONE_SUB: &str = "\u{043F}\u{043E}\u{043F}\u{0440}\u{043E}\u{0431}\u{0443}\u{0439} \u{043D}\u{0430}\u{043F}\u{0438}\u{0441}\u{0430}\u{0442}\u{044C} \u{0438}\u{043D}\u{0430}\u{0447}\u{0435}";
 const EMPTY_PLAYLISTS_MAIN: &str = "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{043E}\u{0432} \u{043D}\u{0435}\u{0442}";
 const EMPTY_PLAYLISTS_SUB: &str = "\u{0441}\u{0442}\u{0440}\u{0430}\u{043D}\u{043D}\u{043E}, \u{043D}\u{043E} \u{043B}\u{0430}\u{0434}\u{043D}\u{043E}";
+const EMPTY_PLAYLIST_TRACKS_MAIN: &str = "\u{0432} \u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{0435} \u{043F}\u{0443}\u{0441}\u{0442}\u{043E}";
+const EMPTY_PLAYLIST_TRACKS_SUB: &str = "\u{0434}\u{043E}\u{0431}\u{0430}\u{0432}\u{044C}\u{0442}\u{0435} \u{0442}\u{0440}\u{0435}\u{043A}\u{0438} \u{0438}\u{0437} \u{043F}\u{043E}\u{0438}\u{0441}\u{043A}\u{0430} \u{0438}\u{043B}\u{0438} \u{0440}\u{0435}\u{043A}\u{043E}\u{043C}\u{0435}\u{043D}\u{0434}\u{0430}\u{0446}\u{0438}\u{0439}";
 const EMPTY_REC_NO_MORE_MAIN: &str = "\u{0431}\u{043E}\u{043B}\u{044C}\u{0448}\u{0435} \u{043D}\u{0435}\u{0442}. \u{0432}\u{043E}\u{043E}\u{0431}\u{0449}\u{0435}.";
 const EMPTY_REC_NO_MORE_SUB: &str = "\u{043D}\u{0430}\u{0436}\u{043C}\u{0438} \u{00AB}\u{041E}\u{0431}\u{043D}\u{043E}\u{0432}\u{0438}\u{0442}\u{044C}\u{00BB}, \u{0432}\u{0434}\u{0440}\u{0443}\u{0433} \u{043F}\u{043E}\u{0432}\u{0435}\u{0437}\u{0451}\u{0442}";
-const TOP_BAR_H: f32 = 46.0;
-const TOP_TAB_GAP: f32 = 22.0;
+const TOP_BAR_H: f32 = 48.0;
+const TOP_TAB_GAP: f32 = 6.0;
 const TOP_MENU_SIZE: f32 = 28.0;
-const PANEL_MARGIN_X: f32 = 14.0;
-const PANEL_HEIGHT: f32 = 90.0;
+const PANEL_MARGIN_X: f32 = 16.0;
+const PANEL_HEIGHT: f32 = 104.0;
 const LOGIN_OPEN_LABEL: &str = "\u{41e}\u{442}\u{43a}\u{440}\u{44b}\u{442}\u{44c}\u{20}\u{56}\u{4b}";
 const LOGIN_COPY_LABEL: &str = "\u{421}\u{43a}\u{43e}\u{43f}\u{438}\u{440}\u{43e}\u{432}\u{430}\u{442}\u{44c}\u{20}\u{441}\u{441}\u{44b}\u{43b}\u{43a}\u{443}";
 const LOGIN_PASTE_LABEL: &str = "\u{412}\u{441}\u{442}\u{430}\u{432}\u{438}\u{442}\u{44c}";
@@ -295,7 +392,7 @@ fn paint_bar(
     painter.rect_filled(
         egui::Rect::from_min_max(egui::pos2(x0, y - half), egui::pos2(x1, y + half)),
         r,
-        egui::Color32::from_white_alpha(26),
+        theme::BORDER,
     );
     if value > 0.0 {
         painter.rect_filled(
@@ -306,7 +403,7 @@ fn paint_bar(
     }
     if handle {
         let pos = egui::pos2(fill_x, y);
-        painter.circle_filled(pos, 8.5, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 52));
+        painter.circle_filled(pos, 8.5, theme::accent_alpha(56));
         painter.circle_filled(pos, 5.2, theme::ACCENT_HOVER);
         painter.circle_filled(pos, 2.1, theme::BG);
     }
@@ -339,32 +436,6 @@ fn draw_ambient_wash(painter: &egui::Painter, rect: egui::Rect, color: [u8; 3], 
         make(egui::pos2(fade_x, rect.min.y), 0),
         make(rect.left_bottom(), bottom_left_alpha),
         make(egui::pos2(fade_x, rect.max.y), 0),
-    ];
-    mesh.indices = vec![0, 1, 2, 1, 3, 2];
-    painter.add(egui::Shape::mesh(mesh));
-}
-
-fn draw_top_glow(painter: &egui::Painter, rect: egui::Rect, color: [u8; 3], alpha: u8) {
-    if rect.width() <= 0.0 || rect.height() <= 0.0 { return; }
-    let make = |pos: egui::Pos2, a: u8| {
-        let scale = a as u32;
-        egui::epaint::Vertex {
-            pos,
-            uv: egui::pos2(0.0, 0.0),
-            color: egui::Color32::from_rgba_premultiplied(
-                (color[0] as u32 * scale / 255) as u8,
-                (color[1] as u32 * scale / 255) as u8,
-                (color[2] as u32 * scale / 255) as u8,
-                a,
-            ),
-        }
-    };
-    let mut mesh = egui::Mesh::with_texture(egui::TextureId::default());
-    mesh.vertices = vec![
-        make(rect.left_top(), alpha),
-        make(rect.right_top(), alpha / 3),
-        make(rect.left_bottom(), 0),
-        make(rect.right_bottom(), 0),
     ];
     mesh.indices = vec![0, 1, 2, 1, 3, 2];
     painter.add(egui::Shape::mesh(mesh));
@@ -404,48 +475,91 @@ fn draw_empty_state(ui: &mut egui::Ui, rect: egui::Rect, main: &str, sub: Option
     let painter = ui.painter_at(rect);
     let center_x = rect.center().x;
     let center_y = rect.min.y + rect.height() * 0.4;
-    let icon_center = egui::pos2(center_x, center_y - 28.0);
-    painter.circle_filled(icon_center, 30.0, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 18));
-    painter.circle_stroke(icon_center, 30.0, egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 54)));
-    let icon_color = theme::ACCENT_DIM.lerp_to_gamma(theme::TEXT, 0.55);
-    let icon_rect = egui::Rect::from_center_size(
-        egui::pos2(center_x, center_y - 24.0),
-        egui::vec2(56.0, 36.0),
+    let tile = egui::Rect::from_center_size(egui::pos2(center_x, center_y - 30.0), egui::vec2(56.0, 56.0));
+    painter.rect_filled(tile, egui::CornerRadius::same(16), theme::accent_alpha(18));
+    painter.rect_stroke(
+        tile,
+        egui::CornerRadius::same(16),
+        egui::Stroke::new(1.0, theme::accent_alpha(60)),
+        egui::StrokeKind::Inside,
     );
-    draw_heartbeat(&painter, icon_rect, icon_color);
+    let icon_rect = egui::Rect::from_center_size(tile.center(), egui::vec2(36.0, 22.0));
+    draw_heartbeat(&painter, icon_rect, theme::ACCENT);
     painter.text(
-        egui::pos2(center_x, center_y + 10.0),
+        egui::pos2(center_x, center_y + 12.0),
         egui::Align2::CENTER_CENTER,
         main,
-        theme::semibold_font(16.0),
+        theme::semibold_font(15.5),
         theme::TEXT,
     );
     if let Some(sub) = sub {
         painter.text(
-            egui::pos2(center_x, center_y + 32.0),
+            egui::pos2(center_x, center_y + 34.0),
             egui::Align2::CENTER_CENTER,
             sub,
-            egui::FontId::proportional(12.0),
+            egui::FontId::proportional(12.5),
             theme::MUTED,
         );
     }
+}
+
+fn draw_error_state(ui: &mut egui::Ui, rect: egui::Rect, id: &str, main: &str, sub: &str) -> bool {
+    let center_x = rect.center().x;
+    let center_y = rect.min.y + rect.height() * 0.4;
+    let tile = egui::Rect::from_center_size(egui::pos2(center_x, center_y - 30.0), egui::vec2(56.0, 56.0));
+    let painter = ui.painter_at(rect);
+    painter.rect_filled(tile, egui::CornerRadius::same(16), theme::warn_alpha(20));
+    painter.rect_stroke(
+        tile,
+        egui::CornerRadius::same(16),
+        egui::Stroke::new(1.0, theme::warn_alpha(70)),
+        egui::StrokeKind::Inside,
+    );
+    let c = tile.center();
+    painter.line_segment(
+        [egui::pos2(c.x, c.y - 9.0), egui::pos2(c.x, c.y + 3.0)],
+        egui::Stroke::new(2.4, theme::WARN),
+    );
+    painter.circle_filled(egui::pos2(c.x, c.y + 9.0), 1.6, theme::WARN);
+    painter.text(
+        egui::pos2(center_x, center_y + 12.0),
+        egui::Align2::CENTER_CENTER,
+        main,
+        theme::semibold_font(15.5),
+        theme::TEXT,
+    );
+    painter.text(
+        egui::pos2(center_x, center_y + 34.0),
+        egui::Align2::CENTER_CENTER,
+        sub,
+        egui::FontId::proportional(12.5),
+        theme::MUTED,
+    );
+    let retry_rect = egui::Rect::from_center_size(egui::pos2(center_x, center_y + 70.0), egui::vec2(112.0, 32.0));
+    primary_pill_button(ui, retry_rect, id, RETRY_LABEL)
 }
 
 fn draw_skeleton_rows(ui: &mut egui::Ui, rect: egui::Rect, row_h: f32) {
     let painter = ui.painter_at(rect);
     let widths = [0.42, 0.55, 0.34, 0.48, 0.30, 0.52, 0.38, 0.50, 0.33];
     let sub_widths = [0.24, 0.27, 0.21, 0.26, 0.20, 0.30, 0.23, 0.25, 0.22];
-    let cover_left = rect.min.x + LIST_SIDE_INSET + 12.0;
+    let card_left = rect.min.x + LIST_SIDE_INSET;
+    let cover_left = card_left + 38.0;
     let cover_size = 40.0;
     let duration_right = rect.max.x - LIST_SIDE_INSET - 12.0;
-    let duration_w = 44.0;
+    let duration_w = 48.0;
     let text_left = cover_left + cover_size + 12.0;
-    let text_w = (duration_right - duration_w - 16.0 - text_left).max(80.0);
+    let text_w = (duration_right - duration_w - 40.0 - text_left).max(80.0);
     for i in 0..9 {
         let cy = rect.min.y + row_h * (i as f32) + row_h * 0.5;
         painter.rect_filled(
+            egui::Rect::from_center_size(egui::pos2(card_left + 20.0, cy), egui::vec2(12.0, 8.0)),
+            egui::CornerRadius::same(4),
+            theme::SURFACE,
+        );
+        painter.rect_filled(
             egui::Rect::from_center_size(egui::pos2(cover_left + cover_size * 0.5, cy), egui::vec2(cover_size, cover_size)),
-            egui::CornerRadius::same(theme::RADIUS_SM),
+            egui::CornerRadius::same(9),
             theme::SURFACE_HIGH,
         );
         painter.rect_filled(
@@ -467,14 +581,17 @@ fn draw_skeleton_rows(ui: &mut egui::Ui, rect: egui::Rect, row_h: f32) {
 }
 
 fn status_is_error(text: &str) -> bool {
-    let lower = text.to_lowercase();
+    let lower = friendly_status(text).to_lowercase();
     text.contains(FILTER_AUTOLOAD_ERROR_TEXT)
         || text.contains(PLAYER_CHANNEL_CLOSED_TEXT)
         || lower.contains("\u{043e}\u{0448}\u{0438}\u{0431}\u{043a}\u{0430}")
         || lower.contains("\u{043d}\u{0435}\u{0434}\u{043e}\u{0441}\u{0442}\u{0443}\u{043f}")
         || lower.contains("\u{0438}\u{0441}\u{0442}\u{0451}\u{043a}")
-        || lower.contains("\u{043d}\u{0435} \u{0443}\u{0434}\u{0430}\u{043b}\u{043e}\u{0441}\u{044c}")
+        || lower.contains("\u{043d}\u{0435} \u{0443}\u{0434}\u{0430}\u{043b}")
+        || lower.contains("\u{043d}\u{0435} \u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}")
         || lower.contains("\u{043d}\u{0435}\u{0442} \u{0434}\u{043e}\u{0441}\u{0442}\u{0443}\u{043f}\u{043d}\u{043e}\u{0433}\u{043e}")
+        || lower.contains("\u{043d}\u{0435}\u{0442} \u{043f}\u{043e}\u{0434}\u{043a}\u{043b}\u{044e}\u{0447}\u{0435}\u{043d}\u{0438}\u{044f}")
+        || lower.contains("\u{043d}\u{0435} \u{043e}\u{0442}\u{0432}\u{0435}\u{0447}\u{0430}\u{0435}\u{0442}")
 }
 
 fn draw_magnifier(painter: &egui::Painter, center: egui::Pos2) {
@@ -486,15 +603,14 @@ fn draw_magnifier(painter: &egui::Painter, center: egui::Pos2) {
     );
 }
 
-fn draw_clear_cross(painter: &egui::Painter, center: egui::Pos2) {
-    let color = theme::MUTED;
+fn draw_clear_cross(painter: &egui::Painter, center: egui::Pos2, color: egui::Color32) {
     painter.line_segment(
         [egui::pos2(center.x - 4.0, center.y - 4.0), egui::pos2(center.x + 4.0, center.y + 4.0)],
-        egui::Stroke::new(1.4, color),
+        egui::Stroke::new(1.5, color),
     );
     painter.line_segment(
         [egui::pos2(center.x + 4.0, center.y - 4.0), egui::pos2(center.x - 4.0, center.y + 4.0)],
-        egui::Stroke::new(1.4, color),
+        egui::Stroke::new(1.5, color),
     );
 }
 
@@ -505,44 +621,20 @@ fn draw_menu_dots(painter: &egui::Painter, center: egui::Pos2, hovered: bool) {
     }
 }
 
-fn paint_vertical_gradient(painter: &egui::Painter, rect: egui::Rect, top: egui::Color32, bottom: egui::Color32) {
-    let mut mesh = egui::Mesh::default();
-    mesh.colored_vertex(rect.left_top(), top);
-    mesh.colored_vertex(rect.right_top(), top);
-    mesh.colored_vertex(rect.right_bottom(), bottom);
-    mesh.colored_vertex(rect.left_bottom(), bottom);
-    mesh.add_triangle(0, 1, 2);
-    mesh.add_triangle(0, 2, 3);
-    painter.add(egui::Shape::mesh(mesh));
-}
-
 fn text_tab(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str, font: egui::FontId, active: bool) -> bool {
     let resp = ui.interact(rect, ui.make_persistent_id(id), egui::Sense::click());
     let hovered = resp.hovered();
     let painter = ui.painter();
-    let pill = rect.shrink2(egui::vec2(0.0, 3.0));
+    let pill = rect.shrink2(egui::vec2(0.0, 4.0));
     let radius = egui::CornerRadius::same(10);
-    let hover_anim = ui.ctx().animate_bool_with_time(ui.make_persistent_id((id, "hover")), hovered && !active, 0.12);
-    if hover_anim > 0.0 {
-        painter.rect_filled(pill, radius, egui::Color32::from_white_alpha((12.0 * hover_anim) as u8));
-    }
     if active {
-        painter.rect_filled(pill, radius, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 22));
+        painter.rect_filled(pill, radius, theme::accent_alpha(30));
+        painter.rect_stroke(pill, radius, egui::Stroke::new(1.0, theme::accent_alpha(92)), egui::StrokeKind::Inside);
+    } else if hovered {
+        painter.rect_filled(pill, radius, theme::HOVER);
     }
     let color = if active || hovered { theme::TEXT } else { theme::MUTED };
     painter.text(rect.center(), egui::Align2::CENTER_CENTER, label, font, color);
-    let anim = ui.ctx().animate_bool_with_time(ui.make_persistent_id((id, "active")), active, 0.18);
-    if anim > 0.01 {
-        let half = ((rect.width() * 0.5 - 10.0).max(2.0)) * anim;
-        let cx = rect.center().x;
-        let y = rect.max.y + 1.5;
-        painter.line_segment(
-            [egui::pos2(cx - half, y), egui::pos2(cx + half, y)],
-            egui::Stroke::new(2.0, theme::ACCENT),
-        );
-        painter.circle_filled(egui::pos2(cx - half, y), 1.5, theme::ACCENT);
-        painter.circle_filled(egui::pos2(cx + half, y), 1.5, theme::ACCENT);
-    }
     if hovered {
         resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
     }
@@ -552,9 +644,11 @@ fn text_tab(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str, font: eg
 fn styled_search_field(ui: &mut egui::Ui, rect: egui::Rect, value: &mut String, id: egui::Id, hint: &'static str) -> egui::Response {
     let radius = egui::CornerRadius::same(10);
     ui.painter().rect_filled(rect, radius, theme::SURFACE);
+    let has_value = !value.is_empty();
+    let right_pad = if has_value { 34.0 } else { 12.0 };
     let text_rect = egui::Rect::from_min_max(
         egui::pos2(rect.min.x + 30.0, rect.min.y),
-        egui::pos2(rect.max.x - 10.0, rect.max.y),
+        egui::pos2(rect.max.x - right_pad, rect.max.y),
     );
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(text_rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
     child.set_min_height(rect.height());
@@ -570,33 +664,47 @@ fn styled_search_field(ui: &mut egui::Ui, rect: egui::Rect, value: &mut String, 
         ui.painter().rect_stroke(
             rect.expand(3.0),
             egui::CornerRadius::same(13),
-            egui::Stroke::new(2.0, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 46)),
+            egui::Stroke::new(2.0, theme::accent_alpha(44)),
             egui::StrokeKind::Outside,
         );
     }
     ui.painter().rect_stroke(
         rect,
         radius,
-        egui::Stroke::new(1.0, if focused { theme::ACCENT } else { theme::HAIRLINE }),
-        egui::StrokeKind::Middle,
+        egui::Stroke::new(1.0, if focused { theme::ACCENT } else { theme::BORDER }),
+        egui::StrokeKind::Inside,
     );
     draw_magnifier(ui.painter(), egui::pos2(rect.min.x + 16.0, rect.center().y));
+    if has_value {
+        let clear_rect = egui::Rect::from_center_size(egui::pos2(rect.max.x - 16.0, rect.center().y), egui::vec2(24.0, 24.0));
+        let clear_resp = ui.interact(clear_rect, id.with("clear"), egui::Sense::click());
+        let hovered = clear_resp.hovered();
+        if hovered {
+            ui.painter().rect_filled(clear_rect, egui::CornerRadius::same(7), theme::SURFACE_HIGH);
+            clear_resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
+        }
+        draw_clear_cross(ui.painter(), clear_rect.center(), if hovered { theme::TEXT } else { theme::MUTED });
+        if clear_resp.clicked() {
+            value.clear();
+            resp.request_focus();
+        }
+    }
     resp
 }
 
 fn ghost_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str) -> bool {
     let resp = ui.interact(rect, ui.make_persistent_id(id), egui::Sense::click());
     let hovered = resp.hovered();
-    let radius = egui::CornerRadius::same(16);
+    let radius = egui::CornerRadius::same((rect.height() * 0.5).round().clamp(8.0, 17.0) as u8);
     let painter = ui.painter();
     painter.rect_filled(rect, radius, if hovered { theme::HOVER } else { theme::SURFACE });
     painter.rect_stroke(
         rect,
         radius,
         egui::Stroke::new(1.0, if hovered { theme::HAIRLINE } else { theme::BORDER }),
-        egui::StrokeKind::Middle,
+        egui::StrokeKind::Inside,
     );
-    painter.text(rect.center(), egui::Align2::CENTER_CENTER, label, theme::semibold_font(12.0), if hovered { theme::TEXT } else { theme::MUTED });
+    painter.text(rect.center(), egui::Align2::CENTER_CENTER, label, theme::semibold_font(12.5), if hovered { theme::TEXT } else { theme::TEXT_SOFT });
     if hovered {
         resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
     }
@@ -606,20 +714,12 @@ fn ghost_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str)
 fn primary_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str) -> bool {
     let resp = ui.interact(rect, ui.make_persistent_id(id), egui::Sense::click());
     let hovered = resp.hovered();
-    let radius = egui::CornerRadius::same(17);
+    let pressed = resp.is_pointer_button_down_on();
+    let radius = egui::CornerRadius::same((rect.height() * 0.5).round().clamp(8.0, 20.0) as u8);
     let painter = ui.painter();
-    let fill = if hovered { theme::ACCENT_HOVER } else { theme::ACCENT };
+    let fill = if pressed { theme::ACCENT_PRESSED } else if hovered { theme::ACCENT_HOVER } else { theme::ACCENT };
     painter.rect_filled(rect, radius, fill);
-    let sheen = egui::Rect::from_min_max(
-        egui::pos2(rect.min.x + 10.0, rect.min.y + 2.0),
-        egui::pos2(rect.max.x - 10.0, rect.min.y + rect.height() * 0.5),
-    );
-    painter.rect_filled(
-        sheen,
-        egui::CornerRadius::same(8),
-        egui::Color32::from_white_alpha(if hovered { 38 } else { 26 }),
-    );
-    painter.text(rect.center(), egui::Align2::CENTER_CENTER, label, theme::semibold_font(13.0), theme::BG);
+    painter.text(rect.center(), egui::Align2::CENTER_CENTER, label, theme::semibold_font(12.5), theme::ACCENT_ON);
     if hovered {
         resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
     }
@@ -629,10 +729,10 @@ fn primary_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &st
 fn confirm_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str, primary: bool) -> bool {
     let resp = ui.interact(rect, ui.make_persistent_id(id), egui::Sense::click());
     let hovered = resp.hovered();
-    let radius = egui::CornerRadius::same(12);
+    let radius = egui::CornerRadius::same((rect.height() * 0.5).round().clamp(7.0, 12.0) as u8);
     let painter = ui.painter();
     let (fill, text) = if primary {
-        (if hovered { theme::ACCENT_HOVER } else { theme::ACCENT }, theme::BG)
+        (if hovered { theme::ACCENT_HOVER } else { theme::ACCENT }, theme::ACCENT_ON)
     } else {
         (if hovered { theme::HOVER } else { theme::SURFACE }, if hovered { theme::TEXT } else { theme::MUTED })
     };
@@ -642,10 +742,42 @@ fn confirm_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &st
             rect,
             radius,
             egui::Stroke::new(1.0, if hovered { theme::HAIRLINE } else { theme::BORDER }),
-            egui::StrokeKind::Middle,
+            egui::StrokeKind::Inside,
         );
     }
-    painter.text(rect.center(), egui::Align2::CENTER_CENTER, label, theme::semibold_font(12.0), text);
+    painter.text(rect.center(), egui::Align2::CENTER_CENTER, label, theme::semibold_font(11.5), text);
+    if hovered {
+        resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
+    }
+    resp.clicked()
+}
+
+fn back_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str) -> bool {
+    let resp = ui.interact(rect, ui.make_persistent_id(id), egui::Sense::click());
+    let hovered = resp.hovered();
+    let radius = egui::CornerRadius::same((rect.height() * 0.5).round().clamp(8.0, 17.0) as u8);
+    let painter = ui.painter();
+    painter.rect_filled(rect, radius, if hovered { theme::HOVER } else { theme::SURFACE });
+    painter.rect_stroke(
+        rect,
+        radius,
+        egui::Stroke::new(1.0, if hovered { theme::HAIRLINE } else { theme::BORDER }),
+        egui::StrokeKind::Inside,
+    );
+    let arrow_center = egui::pos2(rect.min.x + 14.0, rect.center().y);
+    let color = if hovered { theme::TEXT } else { theme::TEXT_SOFT };
+    painter.line(vec![
+        egui::pos2(arrow_center.x + 3.0, arrow_center.y - 4.5),
+        egui::pos2(arrow_center.x - 1.5, arrow_center.y),
+        egui::pos2(arrow_center.x + 3.0, arrow_center.y + 4.5),
+    ], egui::Stroke::new(1.6, color));
+    painter.text(
+        egui::pos2(arrow_center.x + 7.0, rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        label,
+        theme::semibold_font(12.5),
+        color,
+    );
     if hovered {
         resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
     }
@@ -691,15 +823,15 @@ fn styled_login_field(ui: &mut egui::Ui, rect: egui::Rect, id: egui::Id, value: 
         ui.painter().rect_stroke(
             rect.expand(3.0),
             egui::CornerRadius::same(13),
-            egui::Stroke::new(2.0, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 46)),
+            egui::Stroke::new(2.0, theme::accent_alpha(44)),
             egui::StrokeKind::Outside,
         );
     }
     ui.painter().rect_stroke(
         rect,
         radius,
-        egui::Stroke::new(1.0, if focused { theme::ACCENT } else { theme::HAIRLINE }),
-        egui::StrokeKind::Middle,
+        egui::Stroke::new(1.0, if focused { theme::ACCENT } else { theme::BORDER }),
+        egui::StrokeKind::Inside,
     );
     resp
 }
@@ -708,16 +840,15 @@ fn draw_playing_marker(ui: &egui::Ui, rect: egui::Rect, paused: bool) {
     let painter = ui.painter();
     let center = rect.center();
     if paused {
-        let color = egui::Color32::from_white_alpha(200);
-        for dx in [-3.5, 3.5] {
-            let bar = egui::Rect::from_center_size(egui::pos2(center.x + dx, center.y), egui::vec2(3.0, 13.0));
-            painter.rect_filled(bar, egui::CornerRadius::same(1), color);
+        for dx in [-3.0, 3.0] {
+            let bar = egui::Rect::from_center_size(egui::pos2(center.x + dx, center.y), egui::vec2(2.6, 11.0));
+            painter.rect_filled(bar, egui::CornerRadius::same(1), theme::ACCENT);
         }
         return;
     }
-    let bar_w = 3.0;
-    let gap = 3.5;
-    let heights = [9.0, 15.0, 11.0];
+    let bar_w = 2.6;
+    let gap = 2.8;
+    let heights = [8.0, 13.5, 10.0];
     let total_w = heights.len() as f32 * bar_w + (heights.len() as f32 - 1.0) * gap;
     let start_x = center.x - total_w * 0.5;
     for (i, h) in heights.iter().enumerate() {
@@ -725,7 +856,7 @@ fn draw_playing_marker(ui: &egui::Ui, rect: egui::Rect, paused: bool) {
             egui::pos2(start_x + bar_w * 0.5 + i as f32 * (bar_w + gap), center.y),
             egui::vec2(bar_w, *h),
         );
-        painter.rect_filled(bar, egui::CornerRadius::same(1), egui::Color32::WHITE);
+        painter.rect_filled(bar, egui::CornerRadius::same(1), theme::ACCENT);
     }
 }
 
@@ -737,59 +868,53 @@ fn transport_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, icon: Transpo
     let is_primary = matches!(icon, TransportIcon::Play | TransportIcon::Pause);
     if is_primary {
         if enabled {
-            let r = rect.width() * 0.5 + if hovered { 1.0 } else { 0.0 };
+            let r = rect.width() * 0.5;
             let fill = if hovered { theme::ACCENT_HOVER } else { theme::ACCENT };
-            painter.circle_filled(center, r + 4.0, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 40));
             painter.circle_filled(center, r, fill);
-            let glint = egui::Rect::from_center_size(
-                egui::pos2(center.x, center.y - r * 0.45),
-                egui::vec2(r * 0.9, r * 0.34),
-            );
-            painter.rect_filled(glint, egui::CornerRadius::same(6), egui::Color32::from_white_alpha(30));
         } else {
             painter.circle_filled(center, rect.width() * 0.5, theme::SURFACE);
         }
     } else if hovered {
-        painter.circle_filled(center, rect.width() * 0.5, egui::Color32::from_white_alpha(22));
+        painter.circle_filled(center, rect.width() * 0.5, theme::HOVER);
     }
     let color = if is_primary {
-        if enabled { theme::BG } else { theme::MUTED }
+        if enabled { theme::ACCENT_ON } else { theme::FAINT }
     } else if hovered {
-        egui::Color32::WHITE
+        theme::TEXT
     } else if enabled {
-        egui::Color32::from_rgb(0xD8, 0xD8, 0xDF)
+        theme::TEXT_SOFT
     } else {
-        theme::MUTED
+        theme::FAINT
     };
     match icon {
         TransportIcon::Prev => {
             let r = 5.5;
-            painter.rect_filled(egui::Rect::from_min_size(egui::pos2(center.x - r - 2.0, center.y - r), egui::vec2(2.0, r * 2.0)), egui::CornerRadius::same(1), color);
+            painter.rect_filled(egui::Rect::from_min_size(egui::pos2(center.x - r - 3.0, center.y - r), egui::vec2(2.2, r * 2.0)), egui::CornerRadius::same(1), color);
             painter.add(egui::Shape::convex_polygon(vec![
-                egui::pos2(center.x + r, center.y - r),
-                egui::pos2(center.x + r, center.y + r),
+                egui::pos2(center.x + r - 0.5, center.y - r),
+                egui::pos2(center.x + r - 0.5, center.y + r),
                 egui::pos2(center.x - r + 1.0, center.y),
             ], color, egui::Stroke::NONE));
         }
         TransportIcon::Next => {
             let r = 5.5;
             painter.add(egui::Shape::convex_polygon(vec![
-                egui::pos2(center.x - r, center.y - r),
-                egui::pos2(center.x - r, center.y + r),
+                egui::pos2(center.x - r + 0.5, center.y - r),
+                egui::pos2(center.x - r + 0.5, center.y + r),
                 egui::pos2(center.x + r - 1.0, center.y),
             ], color, egui::Stroke::NONE));
-            painter.rect_filled(egui::Rect::from_min_size(egui::pos2(center.x + r, center.y - r), egui::vec2(2.0, r * 2.0)), egui::CornerRadius::same(1), color);
+            painter.rect_filled(egui::Rect::from_min_size(egui::pos2(center.x + r + 0.8, center.y - r), egui::vec2(2.2, r * 2.0)), egui::CornerRadius::same(1), color);
         }
         TransportIcon::Play => {
             painter.add(egui::Shape::convex_polygon(vec![
-                egui::pos2(center.x - 4.0, center.y - 6.8),
-                egui::pos2(center.x - 4.0, center.y + 6.8),
-                egui::pos2(center.x + 7.2, center.y),
+                egui::pos2(center.x - 4.5, center.y - 7.5),
+                egui::pos2(center.x - 4.5, center.y + 7.5),
+                egui::pos2(center.x + 8.0, center.y),
             ], color, egui::Stroke::NONE));
         }
         TransportIcon::Pause => {
-            painter.rect_filled(egui::Rect::from_center_size(egui::pos2(center.x - 3.6, center.y), egui::vec2(3.6, 13.5)), egui::CornerRadius::same(1), color);
-            painter.rect_filled(egui::Rect::from_center_size(egui::pos2(center.x + 3.6, center.y), egui::vec2(3.6, 13.5)), egui::CornerRadius::same(1), color);
+            painter.rect_filled(egui::Rect::from_center_size(egui::pos2(center.x - 4.0, center.y), egui::vec2(3.8, 14.0)), egui::CornerRadius::same(1), color);
+            painter.rect_filled(egui::Rect::from_center_size(egui::pos2(center.x + 4.0, center.y), egui::vec2(3.8, 14.0)), egui::CornerRadius::same(1), color);
         }
     }
     let resp = resp.on_hover_text(tooltip);
@@ -857,19 +982,22 @@ fn draw_mode_icon(painter: &egui::Painter, center: egui::Pos2, icon: ModeIcon, a
             }
         }
     }
-    if active {
-        painter.circle_filled(egui::pos2(cx, cy + 10.5), 1.6, theme::ACCENT);
-    }
 }
 
 fn mode_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, icon: ModeIcon, active: bool, tooltip: &str) -> bool {
     let resp = ui.interact(rect, ui.make_persistent_id(id), egui::Sense::click());
-    if resp.hovered() {
-        ui.painter().circle_filled(rect.center(), rect.width() * 0.5, theme::HOVER);
+    let hovered = resp.hovered();
+    let pill = rect.shrink(1.0);
+    let radius = egui::CornerRadius::same((pill.width() * 0.5).round() as u8);
+    if active {
+        ui.painter().rect_filled(pill, radius, theme::accent_alpha(24));
+        ui.painter().rect_stroke(pill, radius, egui::Stroke::new(1.0, theme::accent_alpha(90)), egui::StrokeKind::Inside);
+    } else if hovered {
+        ui.painter().rect_filled(pill, radius, theme::HOVER);
     }
     draw_mode_icon(ui.painter(), rect.center(), icon, active);
     let resp = resp.on_hover_text(tooltip);
-    if resp.hovered() {
+    if hovered {
         resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
     }
     resp.clicked()
@@ -903,6 +1031,36 @@ fn draw_speaker(painter: &egui::Painter, center: egui::Pos2, muted: bool) {
             egui::pos2(center.x + 4.0, center.y + 9.0),
         ], (1.3, color));
     }
+}
+
+fn draw_refresh_icon(painter: &egui::Painter, center: egui::Pos2, color: egui::Color32) {
+    let r = 5.2;
+    let start = -std::f32::consts::FRAC_PI_2 + 0.65;
+    let end = start + std::f32::consts::PI * 1.55;
+    let mut pts = Vec::with_capacity(14);
+    for i in 0..=12 {
+        let t = i as f32 / 12.0;
+        let angle = start + (end - start) * t;
+        pts.push(egui::pos2(center.x + angle.cos() * r, center.y + angle.sin() * r));
+    }
+    painter.line(pts.clone(), egui::Stroke::new(1.6, color));
+    let end_pt = *pts.last().unwrap();
+    let prev = pts[pts.len() - 2];
+    let dir = (end_pt - prev).normalized();
+    let normal = egui::vec2(-dir.y, dir.x);
+    painter.line(vec![
+        end_pt + normal * 3.6,
+        end_pt,
+        end_pt - normal * 3.2 - dir * 1.6,
+    ], egui::Stroke::new(1.6, color));
+}
+
+fn draw_chevron_right(painter: &egui::Painter, center: egui::Pos2, color: egui::Color32) {
+    painter.line(vec![
+        egui::pos2(center.x - 2.5, center.y - 5.0),
+        egui::pos2(center.x + 2.5, center.y),
+        egui::pos2(center.x - 2.5, center.y + 5.0),
+    ], egui::Stroke::new(1.6, color));
 }
 
 pub fn run_gui(env_token: Option<String>, env_ua: Option<String>, single_instance_listener: Option<std::net::TcpListener>) -> eframe::Result<()> {
@@ -3109,27 +3267,38 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
     }
 
     fn status_line(&mut self, ui: &mut egui::Ui, text: &str, is_error: bool) {
-        if text.is_empty() {
+        let display = friendly_status(text);
+        if display.is_empty() {
             return;
         }
-        self.ensure_cjk_font(ui.ctx(), text);
-        let indent = if is_error { 9.0 } else { 0.0 };
-        let (rect, _) = ui.allocate_exact_size(
-            egui::vec2((ui.available_width() - indent).max(1.0), 16.0),
-            egui::Sense::hover(),
+        self.ensure_cjk_font(ui.ctx(), &display);
+        let font = egui::FontId::proportional(11.5);
+        let avail = ui.available_width().max(1.0);
+        let text_w = measure_label_width(ui, &display, font.clone());
+        let w = (text_w + 34.0).min(avail).max(48.0);
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(w, 24.0), egui::Sense::hover());
+        let radius = egui::CornerRadius::same(8);
+        let fill = if is_error { theme::warn_alpha(20) } else { theme::SURFACE };
+        ui.painter().rect_filled(rect, radius, fill);
+        ui.painter().rect_stroke(
+            rect,
+            radius,
+            egui::Stroke::new(1.0, if is_error { theme::warn_alpha(84) } else { theme::BORDER }),
+            egui::StrokeKind::Inside,
         );
-        let color = if is_error { theme::WARN } else { theme::MUTED };
-        if is_error {
-            let bar = egui::Rect::from_min_size(rect.min, egui::vec2(3.0, rect.height()));
-            ui.painter().rect_filled(bar, egui::CornerRadius::same(0), theme::WARN);
-        }
+        let dot_color = if is_error { theme::WARN } else { theme::MUTED };
+        ui.painter().circle_filled(egui::pos2(rect.min.x + 11.0, rect.center().y), 2.4, dot_color);
         let text_rect = egui::Rect::from_min_max(
-            egui::pos2(rect.min.x + indent, rect.min.y),
-            rect.max,
+            egui::pos2(rect.min.x + 19.0, rect.min.y),
+            egui::pos2(rect.max.x - 8.0, rect.max.y),
         );
         let mut text_ui = ui.new_child(egui::UiBuilder::new().max_rect(text_rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
         text_ui.set_min_height(rect.height());
-        text_ui.add(egui::Label::new(egui::RichText::new(text.to_owned()).size(11.0).color(color)).selectable(false).truncate());
+        text_ui.add(egui::Label::new(
+            egui::RichText::new(display)
+                .font(font)
+                .color(if is_error { theme::WARN } else { theme::TEXT_SOFT }),
+        ).selectable(false).truncate());
     }
 
     fn list_track(&self, source: QueueSource, i: usize) -> Option<&Track> {
@@ -3155,7 +3324,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
     fn paint_cover(&mut self, ui: &egui::Ui, rect: egui::Rect, url: Option<&str>, playing: bool) {
         self.request_cover(url);
         let texture = url.and_then(|url| self.cover_cache.texture(url));
-        let corner = egui::CornerRadius::same(9);
+        let corner = egui::CornerRadius::same(if rect.width() >= 56.0 { theme::RADIUS_MD } else { theme::RADIUS_SM });
         if let Some(texture) = texture {
             egui::Image::new(&texture)
                 .fit_to_exact_size(rect.size())
@@ -3166,7 +3335,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             let cx = rect.center().x;
             let cy = rect.center().y;
             let s = rect.width().min(rect.height());
-            let note_color = egui::Color32::from_white_alpha(76);
+            let note_color = theme::HAIRLINE;
             let head = egui::pos2(cx - s * 0.08, cy + s * 0.14);
             let head_r = s * 0.105;
             ui.painter().circle_filled(head, head_r, note_color);
@@ -3193,11 +3362,11 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             rect,
             corner,
             egui::Stroke::new(
-                1.0,
+                if playing { 1.5 } else { 1.0 },
                 if playing {
-                    egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 150)
+                    theme::ACCENT
                 } else {
-                    egui::Color32::from_white_alpha(26)
+                    theme::BORDER
                 },
             ),
             egui::StrokeKind::Inside,
@@ -3227,7 +3396,6 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         let title_text = track.title.clone();
         let artist_text = track.artist.clone();
         let cover_url = track.cover_small.clone();
-        let cover_dominant = cover_url.as_deref().and_then(|u| self.cover_cache.dominant_color(u));
         let is_playing = playing_in_this_list;
         let delete_confirm = source == QueueSource::MyMusic
             && matches!(self.delete_states.get(&track_id), Some(DeleteState::Confirm));
@@ -3239,33 +3407,40 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         }
 
         let card_rect = rect.shrink2(egui::vec2(LIST_SIDE_INSET, 2.0));
-        let corner = egui::CornerRadius::same(10);
-        let tint = cover_dominant.unwrap_or(accent_rgb());
-        let tint_solid = egui::Color32::from_rgb(tint[0], tint[1], tint[2]);
+        let corner = egui::CornerRadius::same(theme::RADIUS_ROW);
         if is_playing {
-            ui.painter().rect_filled(card_rect, corner, egui::Color32::from_rgba_unmultiplied(tint[0], tint[1], tint[2], 36));
+            ui.painter().rect_filled(card_rect, corner, theme::ROW_PLAYING);
             ui.painter().rect_stroke(
                 card_rect,
                 corner,
-                egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(tint[0], tint[1], tint[2], 78)),
+                egui::Stroke::new(1.0, theme::accent_alpha(135)),
                 egui::StrokeKind::Inside,
             );
             let pill = egui::Rect::from_center_size(
-                egui::pos2(card_rect.min.x + 4.5, card_rect.center().y),
+                egui::pos2(card_rect.min.x + 3.5, card_rect.center().y),
                 egui::vec2(3.0, 24.0),
             );
-            ui.painter().rect_filled(pill, egui::CornerRadius::same(2), tint_solid);
+            ui.painter().rect_filled(pill, egui::CornerRadius::same(2), theme::ACCENT);
         } else if row_hovered {
-            ui.painter().rect_filled(card_rect, corner, egui::Color32::from_white_alpha(12));
+            ui.painter().rect_filled(card_rect, corner, theme::ROW_HOVER);
             ui.painter().rect_stroke(
                 card_rect,
                 corner,
-                egui::Stroke::new(1.0, egui::Color32::from_white_alpha(18)),
+                egui::Stroke::new(1.0, theme::BORDER),
                 egui::StrokeKind::Inside,
             );
         }
 
+        let index_rect = egui::Rect::from_min_max(
+            egui::pos2(card_rect.min.x + 6.0, card_rect.min.y),
+            egui::pos2(card_rect.min.x + 36.0, card_rect.max.y),
+        );
         let cover_size = 40.0;
+        let cover_left = card_rect.min.x + 38.0;
+        let cover_rect = egui::Rect::from_center_size(
+            egui::pos2(cover_left + cover_size * 0.5, card_rect.center().y),
+            egui::vec2(cover_size, cover_size),
+        );
         let duration_w = 48.0;
         let action_w = if delete_confirm { 166.0 } else { 28.0 };
         let duration_rect = egui::Rect::from_min_size(
@@ -3276,29 +3451,59 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             egui::pos2(duration_rect.min.x - 10.0 - action_w, card_rect.min.y),
             egui::vec2(action_w, card_rect.height()),
         );
-        let cover_rect = egui::Rect::from_center_size(
-            egui::pos2(card_rect.min.x + 12.0 + cover_size * 0.5, card_rect.center().y),
-            egui::vec2(cover_size, cover_size),
-        );
         let text_min_x = cover_rect.max.x + 12.0;
-        let text_w = (action_rect.min.x - 8.0 - text_min_x).max(40.0);
+        let badge_font = egui::FontId::proportional(10.5);
+        let badge_rect = if playable {
+            egui::Rect::NOTHING
+        } else {
+            let badge_w = measure_label_width(ui, UNAVAILABLE_BADGE, badge_font.clone()) + 16.0;
+            egui::Rect::from_center_size(
+                egui::pos2(action_rect.min.x - 8.0 - badge_w * 0.5, card_rect.center().y),
+                egui::vec2(badge_w, 20.0),
+            )
+        };
+        let text_right = if playable { action_rect.min.x - 8.0 } else { badge_rect.min.x - 8.0 };
         let text_h = 36.0;
         let text_rect = egui::Rect::from_min_size(
             egui::pos2(text_min_x, card_rect.center().y - text_h * 0.5),
-            egui::vec2(text_w, text_h),
+            egui::vec2((text_right - text_min_x).max(40.0), text_h),
         );
 
         self.paint_cover(ui, cover_rect, cover_url.as_deref(), is_playing);
         self.ensure_cjk_font(ui.ctx(), &title_text);
         self.ensure_cjk_font(ui.ctx(), &artist_text);
+        if !playable {
+            ui.painter().rect_filled(badge_rect, egui::CornerRadius::same(6), theme::SURFACE);
+            ui.painter().rect_stroke(
+                badge_rect,
+                egui::CornerRadius::same(6),
+                egui::Stroke::new(1.0, theme::BORDER),
+                egui::StrokeKind::Inside,
+            );
+            ui.painter().text(
+                badge_rect.center(),
+                egui::Align2::CENTER_CENTER,
+                UNAVAILABLE_BADGE,
+                badge_font,
+                theme::MUTED,
+            );
+        }
 
-        let dim = theme::MUTED.gamma_multiply(0.55);
-        let playing_title_color = if cover_dominant.is_some() {
-            tint_solid.lerp_to_gamma(egui::Color32::WHITE, 0.38)
+        let paused = self.now_playing.as_ref().map(|np| np.paused).unwrap_or(false);
+        if is_playing {
+            draw_playing_marker(ui, index_rect, paused);
         } else {
-            theme::ACCENT
-        };
-        let title_color = if !playable { dim } else if is_playing { playing_title_color } else { theme::TEXT };
+            ui.painter().text(
+                egui::pos2(index_rect.max.x - 2.0, index_rect.center().y),
+                egui::Align2::RIGHT_CENTER,
+                format!("{}", i + 1),
+                theme::mono_font(11.5),
+                if playable { theme::MUTED } else { theme::FAINT },
+            );
+        }
+
+        let dim = theme::FAINT;
+        let title_color = if !playable { dim } else { theme::TEXT };
         let artist_color = if playable { theme::MUTED } else { dim };
         let mut text_ui = ui.new_child(egui::UiBuilder::new().max_rect(text_rect).layout(egui::Layout::top_down(egui::Align::LEFT)));
         text_ui.spacing_mut().item_spacing.y = 2.0;
@@ -3323,6 +3528,9 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             }
         }
         let is_current = self.now_playing.as_ref().and_then(|np| np.track_id) == Some(tid);
+        if !playable {
+            resp.clone().on_hover_text(UNAVAILABLE_TOOLTIP);
+        }
         resp.context_menu(|ui| {
             if ui.button(SIMILAR_TRACKS_MENU).clicked() {
                 self.open_similar_tracks(tid);
@@ -3631,7 +3839,7 @@ impl eframe::App for GuiAppImpl {
                 let cover_dom = self.current_cover_medium()
                     .and_then(|url| self.cover_cache.dominant_color(url));
                 let ambient = cover_dom.unwrap_or(accent_rgb());
-                draw_ambient_wash(ui.painter(), full_bar, ambient, 74, 40);
+                draw_ambient_wash(ui.painter(), full_bar, ambient, 58, 30);
                 let p = ui.painter();
                 p.line_segment(
                     [
@@ -3640,14 +3848,14 @@ impl eframe::App for GuiAppImpl {
                     ],
                     egui::Stroke::new(1.0, theme::BORDER),
                 );
-                let rule_w = (full_bar.width() * 0.3).clamp(40.0, 260.0);
+                let rule_w = 88.0_f32.min(full_bar.width() * 0.16);
                 let rule_cx = full_bar.center().x;
                 p.line_segment(
                     [
                         egui::pos2(rule_cx - rule_w * 0.5, top_y + 0.5),
                         egui::pos2(rule_cx + rule_w * 0.5, top_y + 0.5),
                     ],
-                    egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 84)),
+                    egui::Stroke::new(1.0, theme::accent_alpha(132)),
                 );
 
                 let has_duration = self.now_playing.as_ref()
@@ -3658,9 +3866,18 @@ impl eframe::App for GuiAppImpl {
                 let dur = self.now_playing.as_ref().and_then(|np| np.duration_secs).unwrap_or(pos.max(1));
                 let shown_pos = self.seek_drag.unwrap_or(pos).min(dur.max(1));
                 let fraction = if has_duration { shown_pos as f32 / dur.max(1) as f32 } else { 0.0 };
+                let body_cy = top_y + 43.0;
+                let btn_cy = top_y + 36.0;
+                let progress_y = top_y + 80.0;
+                let center_half = 118.0;
+                let cx = content.center().x;
+                let right_w = 148.0;
+                let right_min_x = content.max.x - right_w;
+                let left_max_x = (cx - center_half - 12.0).max(content.min.x + 132.0);
+                let bar_half = 70.0;
                 let progress_rect = egui::Rect::from_min_size(
-                    egui::pos2(content.min.x, top_y + 1.0),
-                    egui::vec2(content.width(), 14.0),
+                    egui::pos2(cx - bar_half, progress_y - 8.0),
+                    egui::vec2(bar_half * 2.0, 16.0),
                 );
                 let seek_resp = ui.interact(progress_rect, ui.make_persistent_id("bottom.seek"), egui::Sense::click_and_drag());
                 let seek_active = has_duration && (seek_resp.hovered() || seek_resp.dragged());
@@ -3673,9 +3890,9 @@ impl eframe::App for GuiAppImpl {
                     ui.painter(),
                     progress_rect.min.x,
                     progress_rect.max.x,
-                    top_y + 8.0,
+                    progress_y,
                     fraction,
-                    if seek_active { 5.0 } else { 3.0 },
+                    if seek_active { 5.0 } else { 2.5 },
                     seek_fill,
                     seek_active,
                 );
@@ -3693,14 +3910,14 @@ impl eframe::App for GuiAppImpl {
                             egui::Id::unique("bottom.seek.tip"),
                         ));
                         let tip_rect = egui::Rect::from_center_size(
-                            egui::pos2(tip_x, top_y - 10.0),
+                            egui::pos2(tip_x, progress_y - 18.0),
                             egui::vec2(tip_w, 20.0),
                         );
-                        tp.rect_filled(tip_rect, egui::CornerRadius::same(6), egui::Color32::from_rgba_unmultiplied(18, 18, 24, 240));
+                        tp.rect_filled(tip_rect, egui::CornerRadius::same(6), theme::SURFACE_HIGH);
                         tp.rect_stroke(
                             tip_rect,
                             egui::CornerRadius::same(6),
-                            egui::Stroke::new(1.0, egui::Color32::from_white_alpha(32)),
+                            egui::Stroke::new(1.0, theme::HAIRLINE),
                             egui::StrokeKind::Inside,
                         );
                         tp.text(
@@ -3724,17 +3941,6 @@ impl eframe::App for GuiAppImpl {
                     self.commit_seek(target);
                 }
 
-                let body_top = top_y + 15.0;
-                let body_cy = top_y + 52.0;
-                let btn_cy = body_top + 25.0;
-                let time_cy = body_top + 57.0;
-                let right_w = 162.0;
-                let right_min_x = content.max.x - right_w;
-                let center_half = 102.0;
-                let min_cx = content.min.x + 178.0 + center_half;
-                let max_cx = right_min_x - 16.0 - center_half;
-                let cx = content.center().x.clamp(min_cx.min(max_cx), max_cx);
-
                 let (title, artist, active) = if let Some(np) = &self.now_playing {
                     (np.title.clone(), np.artist.clone(), true)
                 } else if let Some(t) = &self.restored_track {
@@ -3748,16 +3954,16 @@ impl eframe::App for GuiAppImpl {
                 };
                 self.ensure_cjk_font(ui.ctx(), &title);
                 self.ensure_cjk_font(ui.ctx(), &artist);
-                let cover_size = 56.0;
+                let cover_size = 64.0;
                 let cover_rect = egui::Rect::from_center_size(
-                    egui::pos2(content.min.x + 28.0, body_cy),
+                    egui::pos2(content.min.x + cover_size * 0.5, body_cy),
                     egui::vec2(cover_size, cover_size),
                 );
                 let current_cover = self.current_cover_medium().map(str::to_owned);
                 self.paint_cover(ui, cover_rect, current_cover.as_deref(), false);
                 let text_left = cover_rect.max.x + 12.0;
-                let text_right = (cx - center_half - 10.0).max(text_left + 64.0);
-                let text_h = 36.0;
+                let text_right = left_max_x.max(text_left + 48.0);
+                let text_h = 38.0;
                 let text_rect = egui::Rect::from_min_max(
                     egui::pos2(text_left, body_cy - text_h * 0.5),
                     egui::pos2(text_right, body_cy + text_h * 0.5),
@@ -3801,12 +4007,13 @@ impl eframe::App for GuiAppImpl {
                 let play_tooltip = if matches!(play_icon, TransportIcon::Play) { PLAY_TOOLTIP } else { PAUSE_TOOLTIP };
                 let play_enabled = self.now_playing.is_some() || self.restored_track.is_some();
                 let side_enabled = self.now_playing.is_some();
-                let shuffle_rect = egui::Rect::from_center_size(egui::pos2(cx - 78.0, btn_cy), egui::vec2(28.0, 28.0));
-                let prev_rect = egui::Rect::from_center_size(egui::pos2(cx - 42.0, btn_cy), egui::vec2(30.0, 30.0));
-                let play_rect = egui::Rect::from_center_size(egui::pos2(cx, btn_cy), egui::vec2(36.0, 36.0));
-                let next_rect = egui::Rect::from_center_size(egui::pos2(cx + 42.0, btn_cy), egui::vec2(30.0, 30.0));
-                let repeat_rect = egui::Rect::from_center_size(egui::pos2(cx + 78.0, btn_cy), egui::vec2(28.0, 28.0));
-                if mode_button(ui, shuffle_rect, "bottom.shuffle", ModeIcon::Shuffle, self.shuffle, SHUFFLE_LABEL) {
+                let shuffle_rect = egui::Rect::from_center_size(egui::pos2(cx - 94.0, btn_cy), egui::vec2(28.0, 28.0));
+                let prev_rect = egui::Rect::from_center_size(egui::pos2(cx - 52.0, btn_cy), egui::vec2(30.0, 30.0));
+                let play_rect = egui::Rect::from_center_size(egui::pos2(cx, btn_cy), egui::vec2(38.0, 38.0));
+                let next_rect = egui::Rect::from_center_size(egui::pos2(cx + 52.0, btn_cy), egui::vec2(30.0, 30.0));
+                let repeat_rect = egui::Rect::from_center_size(egui::pos2(cx + 94.0, btn_cy), egui::vec2(28.0, 28.0));
+                let shuffle_tip = if self.shuffle { SHUFFLE_ON_TOOLTIP } else { SHUFFLE_OFF_TOOLTIP };
+                if mode_button(ui, shuffle_rect, "bottom.shuffle", ModeIcon::Shuffle, self.shuffle, shuffle_tip) {
                     self.toggle_shuffle();
                 }
                 if transport_button(ui, prev_rect, "bottom.prev", TransportIcon::Prev, side_enabled, PREV_TOOLTIP) {
@@ -3820,36 +4027,35 @@ impl eframe::App for GuiAppImpl {
                 }
                 let repeat_active = self.repeat_mode != RepeatMode::Off;
                 let repeat_icon = if self.repeat_mode == RepeatMode::One { ModeIcon::RepeatOne } else { ModeIcon::Repeat };
-                if mode_button(ui, repeat_rect, "bottom.repeat", repeat_icon, repeat_active, REPEAT_LABEL) {
+                let repeat_tip = match self.repeat_mode {
+                    RepeatMode::Off => REPEAT_OFF_TOOLTIP,
+                    RepeatMode::All => REPEAT_ALL_TOOLTIP,
+                    RepeatMode::One => REPEAT_ONE_TOOLTIP,
+                };
+                if mode_button(ui, repeat_rect, "bottom.repeat", repeat_icon, repeat_active, repeat_tip) {
                     self.repeat_mode = self.repeat_mode.next();
                     storage::save_repeat(self.repeat_mode.as_str());
+                }
+                if self.shuffle {
+                    ui.painter().circle_filled(egui::pos2(shuffle_rect.center().x, shuffle_rect.max.y - 1.0), 1.6, theme::ACCENT);
+                }
+                if repeat_active {
+                    ui.painter().circle_filled(egui::pos2(repeat_rect.center().x, repeat_rect.max.y - 1.0), 1.6, theme::ACCENT);
                 }
 
                 let dur_text = if has_duration { api::format_mm_ss(dur) } else { "--:--".to_string() };
                 let cur_text = api::format_mm_ss(shown_pos);
                 let time_font = theme::mono_font(11.0);
-                let sep_text = " / ";
-                let cur_w = measure_label_width(ui, &cur_text, time_font.clone());
-                let sep_w = measure_label_width(ui, sep_text, time_font.clone());
-                let dur_w = measure_label_width(ui, &dur_text, time_font.clone());
-                let time_x = cx - (cur_w + sep_w + dur_w) * 0.5;
                 let tp = ui.painter();
                 tp.text(
-                    egui::pos2(time_x, time_cy),
-                    egui::Align2::LEFT_CENTER,
+                    egui::pos2(cx - 78.0, progress_y),
+                    egui::Align2::RIGHT_CENTER,
                     cur_text,
                     time_font.clone(),
-                    theme::TEXT.gamma_multiply(0.82),
+                    theme::TEXT_SOFT,
                 );
                 tp.text(
-                    egui::pos2(time_x + cur_w, time_cy),
-                    egui::Align2::LEFT_CENTER,
-                    sep_text,
-                    time_font.clone(),
-                    theme::MUTED,
-                );
-                tp.text(
-                    egui::pos2(time_x + cur_w + sep_w, time_cy),
+                    egui::pos2(cx + 78.0, progress_y),
                     egui::Align2::LEFT_CENTER,
                     dur_text,
                     time_font,
@@ -3857,7 +4063,7 @@ impl eframe::App for GuiAppImpl {
                 );
 
                 let speaker_rect = egui::Rect::from_center_size(
-                    egui::pos2(right_min_x + 13.0, body_cy),
+                    egui::pos2(right_min_x + 12.0, body_cy),
                     egui::vec2(26.0, 26.0),
                 );
                 let muted = self.volume <= 0.0;
@@ -3887,8 +4093,8 @@ impl eframe::App for GuiAppImpl {
                 }
 
                 let vol_bar_rect = egui::Rect::from_center_size(
-                    egui::pos2(right_min_x + 32.0 + 44.0, body_cy),
-                    egui::vec2(88.0, 20.0),
+                    egui::pos2(right_min_x + 70.0, body_cy),
+                    egui::vec2(84.0, 20.0),
                 );
                 let vol_resp = ui.interact(vol_bar_rect, ui.make_persistent_id("bottom.volume"), egui::Sense::click_and_drag());
                 let vol_active = vol_resp.hovered() || vol_resp.dragged();
@@ -3898,8 +4104,8 @@ impl eframe::App for GuiAppImpl {
                     vol_bar_rect.max.x,
                     body_cy,
                     self.volume,
-                    if vol_active { 4.0 } else { 3.0 },
-                    if vol_active { seek_fill } else { egui::Color32::from_rgb(0xC8, 0xC8, 0xD2) },
+                    if vol_active { 4.0 } else { 2.5 },
+                    if vol_active { seek_fill } else { theme::TEXT_SOFT },
                     vol_active,
                 );
                 if vol_active {
@@ -3920,8 +4126,8 @@ impl eframe::App for GuiAppImpl {
                     egui::pos2(content.max.x, body_cy),
                     egui::Align2::RIGHT_CENTER,
                     format!("{pct}%"),
-                    theme::mono_font(11.5),
-                    theme::MUTED.lerp_to_gamma(theme::TEXT, 0.35),
+                    theme::mono_font(11.0),
+                    theme::MUTED,
                 );
 
                 let mut status_parts: Vec<String> = Vec::new();
@@ -3933,7 +4139,7 @@ impl eframe::App for GuiAppImpl {
                     self.ensure_cjk_font(ui.ctx(), &status);
                     status_parts.push(status);
                 }
-                let status = status_parts.join(" | ");
+                let status = friendly_status(&status_parts.join(" | "));
                 if !status.is_empty() {
                     let is_err = status_is_error(&status);
                     let font = egui::FontId::proportional(11.5);
@@ -3941,7 +4147,7 @@ impl eframe::App for GuiAppImpl {
                     let text_w = measure_label_width(ui, &status, font.clone()).min(max_w - 24.0);
                     let toast_rect = egui::Rect::from_center_size(
                         egui::pos2(content.center().x, top_y - 16.0),
-                        egui::vec2(text_w + 24.0, 24.0),
+                        egui::vec2(text_w + 26.0, 26.0),
                     );
                     let tp = ui.ctx().layer_painter(egui::LayerId::new(
                         egui::Order::Foreground,
@@ -3949,31 +4155,27 @@ impl eframe::App for GuiAppImpl {
                     ));
                     tp.rect_filled(
                         toast_rect,
-                        egui::CornerRadius::same(12),
-                        egui::Color32::from_rgba_unmultiplied(20, 20, 26, 236),
+                        egui::CornerRadius::same(13),
+                        theme::SURFACE_HIGH,
                     );
                     tp.rect_stroke(
                         toast_rect,
-                        egui::CornerRadius::same(12),
+                        egui::CornerRadius::same(13),
                         egui::Stroke::new(
                             1.0,
-                            if is_err { theme::WARN } else { egui::Color32::from_white_alpha(28) },
+                            if is_err { theme::WARN } else { theme::accent_alpha(85) },
                         ),
                         egui::StrokeKind::Inside,
                     );
-                    let galley = tp.layout(
-                        status,
-                        font,
-                        if is_err { theme::WARN } else { theme::TEXT },
-                        text_w + 4.0,
-                    );
+                    let text_color = if is_err { theme::WARN } else { theme::TEXT_SOFT };
+                    let galley = tp.layout(status, font, text_color, text_w + 4.0);
                     tp.galley(
                         egui::pos2(
                             toast_rect.center().x - galley.size().x * 0.5,
                             toast_rect.center().y - galley.size().y * 0.5,
                         ),
                         galley,
-                        theme::TEXT,
+                        text_color,
                     );
                 }
             });
@@ -3987,41 +4189,40 @@ impl eframe::App for GuiAppImpl {
             self.ensure_my_user_id();
 
             let (top_rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), TOP_BAR_H), egui::Sense::hover());
-            paint_vertical_gradient(ui.painter(), top_rect, theme::PANEL, theme::BG);
-            let header_ambient = self.current_cover_medium()
-                .and_then(|url| self.cover_cache.dominant_color(url))
-                .unwrap_or(accent_rgb());
-            draw_top_glow(ui.painter(), top_rect, header_ambient, 30);
-            let p = ui.painter();
-            p.line_segment(
+            ui.painter().rect_filled(top_rect, egui::CornerRadius::same(0), theme::PANEL);
+            ui.painter().line_segment(
                 [egui::pos2(top_rect.min.x, top_rect.max.y), egui::pos2(top_rect.max.x, top_rect.max.y)],
                 egui::Stroke::new(1.0, theme::BORDER),
             );
-            let cx = top_rect.center().x;
-            p.line_segment(
-                [egui::pos2(cx - top_rect.width() * 0.18, top_rect.max.y), egui::pos2(cx + top_rect.width() * 0.18, top_rect.max.y)],
-                egui::Stroke::new(1.0, egui::Color32::from_rgba_unmultiplied(0xFF, 0x33, 0x55, 72)),
+            let mark_rect = egui::Rect::from_min_size(
+                egui::pos2(top_rect.min.x + 16.0, top_rect.center().y - 10.0),
+                egui::vec2(20.0, 20.0),
             );
-            draw_brand_mark(
-                ui.painter(),
-                egui::Rect::from_min_size(
-                    egui::pos2(top_rect.min.x + 12.0, top_rect.center().y - 10.0),
-                    egui::vec2(20.0, 20.0),
-                ),
-            );
+            draw_brand_mark(ui.painter(), mark_rect);
+            let mut tab_x = mark_rect.max.x + 12.0;
+            if top_rect.width() >= 820.0 {
+                ui.painter().text(
+                    egui::pos2(tab_x - 4.0, top_rect.center().y),
+                    egui::Align2::LEFT_CENTER,
+                    theme::APP_NAME,
+                    theme::semibold_font(13.5),
+                    theme::TEXT_SOFT,
+                );
+                tab_x += 60.0;
+            }
 
             let tab_font = theme::semibold_font(13.0);
-            let tab_y = top_rect.min.y + 4.0;
+            let tab_y = top_rect.min.y + 6.0;
             let tab_h = TOP_BAR_H - 12.0;
-            let mut tab_x = top_rect.min.x + 46.0;
-            let my_label = "\u{041C}\u{043E}\u{044F} \u{043C}\u{0443}\u{0437}\u{044B}\u{043A}\u{0430}";
-            let playlists_label = "\u{041F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{044B}";
-            let search_label = "\u{041F}\u{043E}\u{0438}\u{0441}\u{043A}";
-            let rec_label = "\u{0420}\u{0435}\u{043A}\u{043E}\u{043C}\u{0435}\u{043D}\u{0434}\u{0430}\u{0446}\u{0438}\u{0438}";
-            let labels = [my_label, playlists_label, search_label, rec_label];
+            let labels = [
+                TAB_MY_MUSIC_LABEL,
+                TAB_PLAYLISTS_LABEL,
+                TAB_SEARCH_LABEL,
+                TAB_RECOMMENDATIONS_LABEL,
+            ];
             let tabs = [Tab::MyMusic, Tab::Playlists, Tab::Search, Tab::Recommendations];
             for (label, tab) in labels.iter().zip(tabs.iter()) {
-                let w = measure_label_width(ui, label, tab_font.clone()) + 12.0;
+                let w = measure_label_width(ui, label, tab_font.clone()) + 22.0;
                 let rect = egui::Rect::from_min_size(egui::pos2(tab_x, tab_y), egui::vec2(w, tab_h));
                 if text_tab(ui, rect, label, label, tab_font.clone(), self.active_tab == *tab) {
                     self.active_tab = *tab;
@@ -4053,6 +4254,9 @@ impl eframe::App for GuiAppImpl {
                 egui::vec2(TOP_MENU_SIZE, TOP_MENU_SIZE),
             );
             let menu_resp = ui.interact(menu_rect, ui.make_persistent_id("top.menu"), egui::Sense::click());
+            if menu_resp.hovered() {
+                ui.painter().rect_filled(menu_rect.shrink(1.0), egui::CornerRadius::same(8), theme::HOVER);
+            }
             draw_menu_dots(ui.painter(), menu_rect.center(), menu_resp.hovered());
             let menu_resp = menu_resp.on_hover_text(MENU_TOOLTIP);
             if menu_resp.hovered() {
@@ -4086,31 +4290,18 @@ impl eframe::App for GuiAppImpl {
                 Tab::MyMusic => {
                     let my_status_error = status_is_error(&self.my_status);
                     let my_status = self.my_status.clone();
-                    self.status_line(ui, &my_status, my_status_error);
+                    if !my_status.is_empty() && (!my_status_error || !self.tracks.is_empty()) {
+                        self.status_line(ui, &my_status, my_status_error);
+                    }
                     ui.add_space(6.0);
                     let filter_before = self.my_filter.clone();
                     let mut filter_rect = egui::Rect::NOTHING;
                     ui.horizontal(|ui| {
                         ui.add_space(LIST_SIDE_INSET);
                         let field_w = (ui.available_width() - 120.0).max(160.0);
-                        let (rect, _) = ui.allocate_exact_size(egui::vec2(field_w, 30.0), egui::Sense::hover());
+                        let (rect, _) = ui.allocate_exact_size(egui::vec2(field_w, 34.0), egui::Sense::hover());
                         filter_rect = rect;
-                        let resp = styled_search_field(ui, rect, &mut self.my_filter, ui.scope_id().with("vkmusic.filter"), FILTER_HINT);
-                        if !self.my_filter.is_empty() {
-                            let clear_rect = egui::Rect::from_center_size(
-                                egui::pos2(rect.max.x + 18.0, rect.center().y),
-                                egui::vec2(24.0, 24.0),
-                            );
-                            let clear_resp = ui.interact(clear_rect, ui.make_persistent_id("filter.clear"), egui::Sense::click());
-                            draw_clear_cross(ui.painter(), clear_rect.center());
-                            if clear_resp.hovered() {
-                                clear_resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
-                            }
-                            if clear_resp.clicked() {
-                                self.my_filter.clear();
-                                resp.request_focus();
-                            }
-                        }
+                        let _ = styled_search_field(ui, rect, &mut self.my_filter, ui.scope_id().with("vkmusic.filter"), FILTER_HINT);
                     });
                     ui.add_space(4.0);
                     if self.my_filter != filter_before {
@@ -4135,7 +4326,13 @@ impl eframe::App for GuiAppImpl {
                     let first_page = self.tracks.is_empty() && (self.loading_tracks || self.tracks_count.is_none());
                     let filter_no_matches = filter_active && self.my_filter_cache.is_empty();
                     let library_empty = !filter_active && self.tracks.is_empty();
-                    if filter_no_matches && !self.loading_tracks && !my_status_error {
+                    if my_status_error && self.tracks.is_empty() && !filter_active {
+                        if draw_error_state(ui, list_rect, "my.retry", ERR_MY_MUSIC_MAIN, ERR_MY_MUSIC_SUB) {
+                            self.filter_autoload_stopped = false;
+                            self.my_status.clear();
+                            self.request_tracks_load();
+                        }
+                    } else if filter_no_matches && !self.loading_tracks && !my_status_error {
                         draw_empty_state(ui, list_rect, EMPTY_FILTER_MAIN, Some(EMPTY_FILTER_SUB));
                     } else if first_page && !my_status_error {
                         if !filter_active && !self.loading_tracks && total > self.tracks.len() { self.request_tracks_load(); }
@@ -4166,38 +4363,76 @@ impl eframe::App for GuiAppImpl {
                     if let Some(pidx) = self.selected_playlist {
                         let pl_title = self.playlists.get(pidx).map(|p| p.title.clone()).unwrap_or_default();
                         self.ensure_cjk_font(ui.ctx(), &pl_title);
+                        let total = self.playlist_tracks_count.unwrap_or(self.playlist_tracks.len() as u64) as usize;
                         ui.horizontal(|ui| {
                             ui.add_space(LIST_SIDE_INSET);
-                            let back_text = "\u{041D}\u{0430}\u{0437}\u{0430}\u{0434}";
-                            let back_w = measure_label_width(ui, back_text, theme::semibold_font(12.0)) + 24.0;
-                            let (back_rect, _) = ui.allocate_exact_size(egui::vec2(back_w, 28.0), egui::Sense::hover());
-                            if ghost_pill_button(ui, back_rect, "playlist.back", back_text) {
+                            let back_font = theme::semibold_font(12.5);
+                            let back_w = measure_label_width(ui, BACK_LABEL, back_font) + 38.0;
+                            let (back_rect, _) = ui.allocate_exact_size(egui::vec2(back_w, 30.0), egui::Sense::hover());
+                            if back_pill_button(ui, back_rect, "playlist.back", BACK_LABEL) {
                                 self.selected_playlist = None;
                                 self.selected_index = None;
                                 return;
                             }
-                            ui.add(
-                                egui::Label::new(
-                                    egui::RichText::new(&pl_title)
-                                        .font(theme::semibold_font(14.5))
-                                        .color(theme::TEXT),
-                                )
-                                .selectable(false)
-                                .truncate(),
-                            )
-                            .on_hover_text(&pl_title);
+                            ui.add_space(8.0);
+                            let count_known = self.playlist_tracks_count.is_some() || !self.playlist_tracks.is_empty();
+                            let count_text = if count_known { format!("{} {}", total, tracks_word(total as u64)) } else { String::new() };
+                            let count_font = egui::FontId::proportional(12.0);
+                            let count_w = if count_known { measure_label_width(ui, &count_text, count_font.clone()) } else { 0.0 };
+                            let title_w = (ui.available_width() - LIST_SIDE_INSET - count_w - 12.0).max(60.0);
+                            ui.allocate_ui_with_layout(
+                                egui::vec2(title_w, 30.0),
+                                egui::Layout::left_to_right(egui::Align::Center),
+                                |ui| {
+                                    ui.add(
+                                        egui::Label::new(
+                                            egui::RichText::new(&pl_title)
+                                                .font(theme::semibold_font(14.5))
+                                                .color(theme::TEXT),
+                                        )
+                                        .selectable(false)
+                                        .truncate(),
+                                    )
+                                    .on_hover_text(&pl_title);
+                                },
+                            );
+                            ui.allocate_ui_with_layout(
+                                egui::vec2(ui.available_width() - LIST_SIDE_INSET, 30.0),
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    if count_known {
+                                        ui.add(
+                                            egui::Label::new(
+                                                egui::RichText::new(count_text)
+                                                    .font(count_font)
+                                                    .color(theme::MUTED),
+                                            )
+                                            .selectable(false),
+                                        );
+                                    }
+                                },
+                            );
                         });
                         if self.selected_playlist.is_some() {
                             let playlist_status_error = status_is_error(&self.playlist_status);
                             let playlist_status = self.playlist_status.clone();
-                            self.status_line(ui, &playlist_status, playlist_status_error);
-                            let total = self.playlist_tracks_count.unwrap_or(self.playlist_tracks.len() as u64) as usize;
+                            if !playlist_status_error || !self.playlist_tracks.is_empty() {
+                                self.status_line(ui, &playlist_status, playlist_status_error);
+                            }
                             let playing_tid = self.now_playing.as_ref().and_then(|np| np.track_id);
                             let list_rect = ui.available_rect_before_wrap();
                             let first_page = self.playlist_tracks.is_empty()
                                 && (self.loading_playlist_tracks || self.playlist_tracks_count.is_none());
-                            if first_page && !playlist_status_error {
+                            if playlist_status_error && self.playlist_tracks.is_empty() {
+                                if draw_error_state(ui, list_rect, "playlist.retry", ERR_PLAYLIST_MAIN, ERR_RETRY_SUB) {
+                                    self.loading_playlist_tracks = false;
+                                    self.playlist_status.clear();
+                                    self.request_playlist_tracks_load();
+                                }
+                            } else if first_page && !playlist_status_error {
                                 draw_skeleton_rows(ui, list_rect, row_h);
+                            } else if total == 0 && self.playlist_tracks_count.is_some() && !playlist_status_error {
+                                draw_empty_state(ui, list_rect, EMPTY_PLAYLIST_TRACKS_MAIN, Some(EMPTY_PLAYLIST_TRACKS_SUB));
                             } else {
                                 let scroll = self.track_list_scroll(ui, row_h);
                                 scroll.show_rows(ui, row_h, total, |ui, range| {
@@ -4223,12 +4458,37 @@ impl eframe::App for GuiAppImpl {
                         }
                         let playlists_status_error = status_is_error(&self.playlists_status);
                         let playlists_status = self.playlists_status.clone();
-                        self.status_line(ui, &playlists_status, playlists_status_error);
                         let total = self.playlists_count.unwrap_or(self.playlists.len() as u64) as usize;
+                        let playlists_error_empty = playlists_status_error && self.playlists.is_empty();
+                        if !playlists_error_empty {
+                            self.status_line(ui, &playlists_status, playlists_status_error);
+                        }
+                        if !self.playlists.is_empty() {
+                            let count_text = format!("{} {}", total, playlists_word(total as u64));
+                            ui.horizontal(|ui| {
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    ui.add_space(LIST_SIDE_INSET);
+                                    ui.add(
+                                        egui::Label::new(
+                                            egui::RichText::new(count_text)
+                                                .font(egui::FontId::proportional(12.0))
+                                                .color(theme::MUTED),
+                                        )
+                                        .selectable(false),
+                                    );
+                                });
+                            });
+                        }
                         let list_rect = ui.available_rect_before_wrap();
                         let first_page = self.playlists.is_empty()
                             && (self.loading_playlists || self.playlists_count.is_none());
-                        if first_page && !playlists_status_error {
+                        if playlists_error_empty {
+                            if draw_error_state(ui, list_rect, "playlists.retry", ERR_PLAYLISTS_MAIN, ERR_RETRY_SUB) {
+                                self.loading_playlists = false;
+                                self.playlists_status.clear();
+                                self.request_playlists_load();
+                            }
+                        } else if first_page && !playlists_status_error {
                             draw_skeleton_rows(ui, list_rect, row_h);
                         } else if self.playlists.is_empty() && !self.loading_playlists && !playlists_status_error {
                             draw_empty_state(ui, list_rect, EMPTY_PLAYLISTS_MAIN, Some(EMPTY_PLAYLISTS_SUB));
@@ -4245,14 +4505,14 @@ impl eframe::App for GuiAppImpl {
                                     let pl_count = self.playlists[i].count;
                                     let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, row_h), egui::Sense::click());
                                     let card_rect = rect.shrink2(egui::vec2(LIST_SIDE_INSET, 2.0));
-                                    let corner = egui::CornerRadius::same(10);
+                                    let corner = egui::CornerRadius::same(theme::RADIUS_ROW);
                                     if resp.hovered() {
                                         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                                        ui.painter().rect_filled(card_rect, corner, egui::Color32::from_white_alpha(12));
+                                        ui.painter().rect_filled(card_rect, corner, theme::ROW_HOVER);
                                         ui.painter().rect_stroke(
                                             card_rect,
                                             corner,
-                                            egui::Stroke::new(1.0, egui::Color32::from_white_alpha(18)),
+                                            egui::Stroke::new(1.0, theme::BORDER),
                                             egui::StrokeKind::Inside,
                                         );
                                     }
@@ -4268,8 +4528,8 @@ impl eframe::App for GuiAppImpl {
                                     let count_font = egui::FontId::proportional(12.0);
                                     let count_w = measure_label_width(ui, &count_txt, count_font.clone());
                                     let count_rect = egui::Rect::from_min_max(
-                                        egui::pos2(card_rect.max.x - 12.0 - count_w, card_rect.min.y),
-                                        egui::pos2(card_rect.max.x - 12.0, card_rect.max.y),
+                                        egui::pos2(card_rect.max.x - 32.0 - count_w, card_rect.min.y),
+                                        egui::pos2(card_rect.max.x - 32.0, card_rect.max.y),
                                     );
                                     let title_rect = egui::Rect::from_min_max(
                                         egui::pos2(cover_rect.max.x + 12.0, card_rect.min.y),
@@ -4295,6 +4555,11 @@ impl eframe::App for GuiAppImpl {
                                         )
                                         .selectable(false),
                                     );
+                                    draw_chevron_right(
+                                        ui.painter(),
+                                        egui::pos2(card_rect.max.x - 17.0, card_rect.center().y),
+                                        if resp.hovered() { theme::TEXT_SOFT } else { theme::MUTED },
+                                    );
                                     if resp.clicked() { self.open_playlist(i); }
                                 }
                                 if range.end + 10 >= self.playlists.len() && !self.loading_playlists { self.request_playlists_load(); }
@@ -4311,27 +4576,52 @@ impl eframe::App for GuiAppImpl {
                         ui.add_space(LIST_SIDE_INSET);
                         let button_w = 84.0;
                         let field_w = (ui.available_width() - button_w - 12.0).max(160.0);
-                        let (field_rect, _) = ui.allocate_exact_size(egui::vec2(field_w, 30.0), egui::Sense::hover());
+                        let (field_rect, _) = ui.allocate_exact_size(egui::vec2(field_w, 34.0), egui::Sense::hover());
                         let resp = styled_search_field(ui, field_rect, &mut self.search_input, ui.scope_id().with("vkmusic.search"), SEARCH_HINT);
                         let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                        let (button_rect, _) = ui.allocate_exact_size(egui::vec2(button_w, 30.0), egui::Sense::hover());
-                        let clicked = ghost_pill_button(ui, button_rect, "search.find", "\u{041D}\u{0430}\u{0439}\u{0442}\u{0438}");
+                        let (button_rect, _) = ui.allocate_exact_size(egui::vec2(button_w, 34.0), egui::Sense::hover());
+                        let clicked = primary_pill_button(ui, button_rect, "search.find", FIND_LABEL);
                         if clicked || enter {
                             self.start_search();
                         }
                     });
                     let search_status_error = status_is_error(&self.search_status);
                     let search_status = self.search_status.clone();
-                    self.status_line(ui, &search_status, search_status_error);
                     let total = self.search_count.unwrap_or(self.search_tracks.len() as u64) as usize;
+                    let query_empty = self.search_input.trim().is_empty() && self.search_query.trim().is_empty();
+                    let search_error_empty = search_status_error && self.search_tracks.is_empty();
+                    if !search_error_empty {
+                        self.status_line(ui, &search_status, search_status_error);
+                    }
+                    if !query_empty && total > 0 && !self.search_tracks.is_empty() && !search_status_error {
+                        let found_text = format!("{}{} {}", SEARCH_FOUND_PREFIX, total, tracks_word(total as u64));
+                        ui.horizontal(|ui| {
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                ui.add_space(LIST_SIDE_INSET);
+                                ui.add(
+                                    egui::Label::new(
+                                        egui::RichText::new(found_text)
+                                            .font(egui::FontId::proportional(12.0))
+                                            .color(theme::MUTED),
+                                    )
+                                    .selectable(false),
+                                );
+                            });
+                        });
+                    }
                     let playing_tid = self.now_playing.as_ref().and_then(|np| np.track_id);
                     let list_rect = ui.available_rect_before_wrap();
-                    let query_empty = self.search_input.trim().is_empty() && self.search_query.trim().is_empty();
                     let first_page = !query_empty && self.search_tracks.is_empty()
                         && (self.loading_search || self.search_count.is_none());
                     let no_results = !query_empty && self.search_tracks.is_empty() && !self.loading_search
                         && self.search_count.is_some() && !search_status_error;
-                    if query_empty && self.search_tracks.is_empty() && !self.loading_search && !search_status_error {
+                    if search_error_empty {
+                        if draw_error_state(ui, list_rect, "search.retry", ERR_SEARCH_MAIN, ERR_RETRY_SUB) {
+                            self.loading_search = false;
+                            self.search_status.clear();
+                            self.request_search_load();
+                        }
+                    } else if query_empty && self.search_tracks.is_empty() && !self.loading_search && !search_status_error {
                         draw_empty_state(ui, list_rect, EMPTY_SEARCH_IDLE_MAIN, Some(EMPTY_SEARCH_IDLE_SUB));
                     } else if first_page && !search_status_error {
                         if !self.loading_search && !self.search_query.trim().is_empty() && total > self.search_tracks.len() { self.request_search_load(); }
@@ -4358,31 +4648,65 @@ impl eframe::App for GuiAppImpl {
                     }
                 }
                 Tab::Recommendations => {
-                    if !self.rec_loaded_once && !self.rec_loading {
+                    let rec_status_error = status_is_error(&self.rec_status);
+                    if !self.rec_loaded_once && !self.rec_loading && !rec_status_error {
                         self.request_recommendations(false);
                     }
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
                         ui.add_space(LIST_SIDE_INSET);
-                        let (button_rect, _) = ui.allocate_exact_size(egui::vec2(84.0, 30.0), egui::Sense::hover());
-                        let clicked = ghost_pill_button(ui, button_rect, "rec.refresh", "\u{041E}\u{0431}\u{043D}\u{043E}\u{0432}\u{0438}\u{0442}\u{044C}");
-                        if clicked && !self.rec_loading {
+                        let button_font = theme::semibold_font(12.5);
+                        let button_w = measure_label_width(ui, REFRESH_LABEL, button_font.clone()) + 44.0;
+                        let (button_rect, _) = ui.allocate_exact_size(egui::vec2(button_w, 34.0), egui::Sense::hover());
+                        let resp = ui.interact(button_rect, ui.make_persistent_id("rec.refresh"), egui::Sense::click());
+                        let hovered = resp.hovered();
+                        let pressed = resp.is_pointer_button_down_on();
+                        let radius = egui::CornerRadius::same((button_rect.height() * 0.5).round() as u8);
+                        let painter = ui.painter();
+                        let fill = if pressed { theme::ACCENT_DIM } else if hovered { theme::HOVER } else { theme::SURFACE };
+                        painter.rect_filled(button_rect, radius, fill);
+                        painter.rect_stroke(
+                            button_rect,
+                            radius,
+                            egui::Stroke::new(1.0, if hovered || pressed { theme::HAIRLINE } else { theme::BORDER }),
+                            egui::StrokeKind::Inside,
+                        );
+                        let icon_center = egui::pos2(button_rect.min.x + 20.0, button_rect.center().y);
+                        let icon_color = if self.rec_loading || pressed { theme::MUTED } else { theme::ACCENT };
+                        draw_refresh_icon(painter, icon_center, icon_color);
+                        painter.text(
+                            egui::pos2(button_rect.min.x + 33.0, button_rect.center().y),
+                            egui::Align2::LEFT_CENTER,
+                            REFRESH_LABEL,
+                            button_font,
+                            if self.rec_loading { theme::MUTED } else if hovered || pressed { theme::TEXT } else { theme::TEXT_SOFT },
+                        );
+                        if hovered {
+                            resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
+                        }
+                        if resp.clicked() && !self.rec_loading {
                             self.request_generic_recommendations();
                         }
                     });
-                    let rec_status_error = status_is_error(&self.rec_status);
                     let rec_no_more_empty = self.rec_no_more
                         && self.rec_tracks.is_empty()
                         && !self.rec_loading
                         && !rec_status_error;
-                    if !rec_no_more_empty {
+                    let rec_error_empty = rec_status_error && self.rec_tracks.is_empty();
+                    if !rec_no_more_empty && !rec_error_empty {
                         let rec_status = self.rec_status.clone();
                         self.status_line(ui, &rec_status, rec_status_error);
                     }
                     let playing_tid = self.now_playing.as_ref().and_then(|np| np.track_id);
                     let list_rect = ui.available_rect_before_wrap();
                     let first_page = !self.rec_loaded_once && self.rec_tracks.is_empty();
-                    if first_page && !rec_status_error {
+                    if rec_error_empty {
+                        if draw_error_state(ui, list_rect, "rec.retry", ERR_REC_MAIN, ERR_RETRY_SUB) {
+                            self.rec_loading = false;
+                            self.rec_status.clear();
+                            self.request_generic_recommendations();
+                        }
+                    } else if first_page && !rec_status_error {
                         draw_skeleton_rows(ui, list_rect, row_h);
                     } else if rec_no_more_empty {
                         draw_empty_state(ui, list_rect, EMPTY_REC_NO_MORE_MAIN, Some(EMPTY_REC_NO_MORE_SUB));
@@ -4465,5 +4789,27 @@ mod tests {
         assert_eq!(tracks_word(11), "\u{0442}\u{0440}\u{0435}\u{043A}\u{043E}\u{0432}");
         assert_eq!(tracks_word(21), "\u{0442}\u{0440}\u{0435}\u{043A}");
         assert_eq!(tracks_word(2041), "\u{0442}\u{0440}\u{0435}\u{043A}");
+    }
+
+    #[test]
+    fn declines_playlist_counter() {
+        assert_eq!(playlists_word(0), "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{043E}\u{0432}");
+        assert_eq!(playlists_word(1), "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}");
+        assert_eq!(playlists_word(2), "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{0430}");
+        assert_eq!(playlists_word(5), "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{043E}\u{0432}");
+        assert_eq!(playlists_word(11), "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{043E}\u{0432}");
+        assert_eq!(playlists_word(21), "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}");
+        assert_eq!(playlists_word(1012), "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{043E}\u{0432}");
+    }
+
+    #[test]
+    fn friendly_status_hides_raw_transport_errors() {
+        assert_eq!(friendly_status(""), "");
+        assert_eq!(friendly_status("error sending request"), NO_CONNECTION_TEXT);
+        assert_eq!(friendly_status("request timeout"), VK_SLOW_TEXT);
+        assert_eq!(friendly_status("VK API json error"), LOAD_FAILED_TEXT);
+        assert!(status_is_error(NO_CONNECTION_TEXT));
+        assert!(status_is_error("error sending request"));
+        assert!(!status_is_error(LOADING_MORE_TEXT));
     }
 }
