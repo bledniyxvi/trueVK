@@ -35,8 +35,9 @@ const HOTKEY_NAME_STOP: &str = "\u{0421}\u{0442}\u{043e}\u{043f}";
 const HOTKEY_NAME_NEXT: &str = "\u{0414}\u{0430}\u{043b}\u{0435}\u{0435}";
 const HOTKEY_NAME_PREV: &str = "\u{041d}\u{0430}\u{0437}\u{0430}\u{0434}";
 const REC_NO_SUITABLE_TRACKS_TEXT: &str = "\u{0411}\u{043E}\u{043B}\u{044C}\u{0448}\u{0435} \u{043D}\u{0435}\u{0442} \u{043F}\u{043E}\u{0434}\u{0445}\u{043E}\u{0434}\u{044F}\u{0449}\u{0438}\u{0445} \u{0442}\u{0440}\u{0435}\u{043A}\u{043E}\u{0432}";
-const TRACK_ROW_HEIGHT: f32 = 54.0;
+const TRACK_ROW_HEIGHT: f32 = 52.0;
 const LIST_SIDE_INSET: f32 = 12.0;
+const ROW_SIDE_INSET: f32 = 6.0;
 const ADD_TRACK_TOOLTIP: &str = "\u{0414}\u{043E}\u{0431}\u{0430}\u{0432}\u{0438}\u{0442}\u{044C} \u{0432} \u{043C}\u{043E}\u{044E} \u{043C}\u{0443}\u{0437}\u{044B}\u{043A}\u{0443}";
 const REMOVE_TRACK_TOOLTIP: &str = "\u{0423}\u{0434}\u{0430}\u{043B}\u{0438}\u{0442}\u{044C}";
 const NOTHING_PLAYING_TEXT: &str = "\u{041D}\u{0438}\u{0447}\u{0435}\u{0433}\u{043E} \u{043D}\u{0435} \u{0438}\u{0433}\u{0440}\u{0430}\u{0435}\u{0442}";
@@ -543,23 +544,23 @@ fn draw_skeleton_rows(ui: &mut egui::Ui, rect: egui::Rect, row_h: f32) {
     let painter = ui.painter_at(rect);
     let widths = [0.42, 0.55, 0.34, 0.48, 0.30, 0.52, 0.38, 0.50, 0.33];
     let sub_widths = [0.24, 0.27, 0.21, 0.26, 0.20, 0.30, 0.23, 0.25, 0.22];
-    let card_left = rect.min.x + LIST_SIDE_INSET;
-    let cover_left = card_left + 38.0;
+    let card_left = rect.min.x + ROW_SIDE_INSET;
+    let cover_left = card_left + 24.0;
     let cover_size = 40.0;
-    let duration_right = rect.max.x - LIST_SIDE_INSET - 12.0;
-    let duration_w = 48.0;
-    let text_left = cover_left + cover_size + 12.0;
+    let duration_right = rect.max.x - ROW_SIDE_INSET - 10.0;
+    let duration_w = 46.0;
+    let text_left = cover_left + cover_size + 11.0;
     let text_w = (duration_right - duration_w - 40.0 - text_left).max(80.0);
     for i in 0..9 {
         let cy = rect.min.y + row_h * (i as f32) + row_h * 0.5;
         painter.rect_filled(
-            egui::Rect::from_center_size(egui::pos2(card_left + 20.0, cy), egui::vec2(12.0, 8.0)),
+            egui::Rect::from_center_size(egui::pos2(card_left + 10.0, cy), egui::vec2(11.0, 8.0)),
             egui::CornerRadius::same(4),
             theme::SURFACE,
         );
         painter.rect_filled(
             egui::Rect::from_center_size(egui::pos2(cover_left + cover_size * 0.5, cy), egui::vec2(cover_size, cover_size)),
-            egui::CornerRadius::same(9),
+            egui::CornerRadius::same(6),
             theme::SURFACE_HIGH,
         );
         painter.rect_filled(
@@ -3321,10 +3322,10 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         let _ = self.cover_tx.send(url.to_string());
     }
 
-    fn paint_cover(&mut self, ui: &egui::Ui, rect: egui::Rect, url: Option<&str>, playing: bool) {
+    fn paint_cover(&mut self, ui: &egui::Ui, rect: egui::Rect, url: Option<&str>) {
         self.request_cover(url);
         let texture = url.and_then(|url| self.cover_cache.texture(url));
-        let corner = egui::CornerRadius::same(if rect.width() >= 56.0 { theme::RADIUS_MD } else { theme::RADIUS_SM });
+        let corner = egui::CornerRadius::same(if rect.width() >= 56.0 { theme::RADIUS_MD } else { 6 });
         if let Some(texture) = texture {
             egui::Image::new(&texture)
                 .fit_to_exact_size(rect.size())
@@ -3354,21 +3355,10 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 egui::Stroke::new(2.0, note_color),
             );
         }
-        if playing {
-            ui.painter().rect_filled(rect, corner, egui::Color32::from_black_alpha(135));
-            draw_playing_marker(ui, rect, self.now_playing.as_ref().map(|np| np.paused).unwrap_or(false));
-        }
         ui.painter().rect_stroke(
             rect,
             corner,
-            egui::Stroke::new(
-                if playing { 1.5 } else { 1.0 },
-                if playing {
-                    theme::ACCENT
-                } else {
-                    theme::BORDER
-                },
-            ),
+            egui::Stroke::new(1.0, theme::BORDER),
             egui::StrokeKind::Inside,
         );
     }
@@ -3406,52 +3396,35 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
 
-        let card_rect = rect.shrink2(egui::vec2(LIST_SIDE_INSET, 2.0));
-        let corner = egui::CornerRadius::same(theme::RADIUS_ROW);
+        let card_rect = rect.shrink2(egui::vec2(ROW_SIDE_INSET, 2.0));
+        let corner = egui::CornerRadius::same(theme::RADIUS_SM);
         if is_playing {
             ui.painter().rect_filled(card_rect, corner, theme::ROW_PLAYING);
-            ui.painter().rect_stroke(
-                card_rect,
-                corner,
-                egui::Stroke::new(1.0, theme::accent_alpha(135)),
-                egui::StrokeKind::Inside,
-            );
-            let pill = egui::Rect::from_center_size(
-                egui::pos2(card_rect.min.x + 3.5, card_rect.center().y),
-                egui::vec2(3.0, 24.0),
-            );
-            ui.painter().rect_filled(pill, egui::CornerRadius::same(2), theme::ACCENT);
         } else if row_hovered {
             ui.painter().rect_filled(card_rect, corner, theme::ROW_HOVER);
-            ui.painter().rect_stroke(
-                card_rect,
-                corner,
-                egui::Stroke::new(1.0, theme::BORDER),
-                egui::StrokeKind::Inside,
-            );
         }
 
         let index_rect = egui::Rect::from_min_max(
-            egui::pos2(card_rect.min.x + 6.0, card_rect.min.y),
-            egui::pos2(card_rect.min.x + 36.0, card_rect.max.y),
+            egui::pos2(card_rect.min.x, card_rect.min.y),
+            egui::pos2(card_rect.min.x + 20.0, card_rect.max.y),
         );
         let cover_size = 40.0;
-        let cover_left = card_rect.min.x + 38.0;
+        let cover_left = card_rect.min.x + 24.0;
         let cover_rect = egui::Rect::from_center_size(
             egui::pos2(cover_left + cover_size * 0.5, card_rect.center().y),
             egui::vec2(cover_size, cover_size),
         );
-        let duration_w = 48.0;
+        let duration_w = 46.0;
         let action_w = if delete_confirm { 166.0 } else { 28.0 };
         let duration_rect = egui::Rect::from_min_size(
-            egui::pos2(card_rect.max.x - 12.0 - duration_w, card_rect.min.y),
+            egui::pos2(card_rect.max.x - 10.0 - duration_w, card_rect.min.y),
             egui::vec2(duration_w, card_rect.height()),
         );
         let action_rect = egui::Rect::from_min_size(
-            egui::pos2(duration_rect.min.x - 10.0 - action_w, card_rect.min.y),
+            egui::pos2(duration_rect.min.x - 8.0 - action_w, card_rect.min.y),
             egui::vec2(action_w, card_rect.height()),
         );
-        let text_min_x = cover_rect.max.x + 12.0;
+        let text_min_x = cover_rect.max.x + 11.0;
         let badge_font = egui::FontId::proportional(10.5);
         let badge_rect = if playable {
             egui::Rect::NOTHING
@@ -3469,7 +3442,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             egui::vec2((text_right - text_min_x).max(40.0), text_h),
         );
 
-        self.paint_cover(ui, cover_rect, cover_url.as_deref(), is_playing);
+        self.paint_cover(ui, cover_rect, cover_url.as_deref());
         self.ensure_cjk_font(ui.ctx(), &title_text);
         self.ensure_cjk_font(ui.ctx(), &artist_text);
         if !playable {
@@ -3494,21 +3467,21 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             draw_playing_marker(ui, index_rect, paused);
         } else {
             ui.painter().text(
-                egui::pos2(index_rect.max.x - 2.0, index_rect.center().y),
-                egui::Align2::RIGHT_CENTER,
+                index_rect.center(),
+                egui::Align2::CENTER_CENTER,
                 format!("{}", i + 1),
-                theme::mono_font(11.5),
-                if playable { theme::MUTED } else { theme::FAINT },
+                theme::mono_font(11.0),
+                if playable { theme::FAINT } else { theme::HAIRLINE },
             );
         }
 
         let dim = theme::FAINT;
-        let title_color = if !playable { dim } else { theme::TEXT };
-        let artist_color = if playable { theme::MUTED } else { dim };
+        let title_color = if !playable { dim } else if is_playing { theme::ACCENT_HOVER } else { theme::TEXT };
+        let artist_color = if !playable { dim } else if is_playing { theme::TEXT_SOFT } else { theme::MUTED };
         let mut text_ui = ui.new_child(egui::UiBuilder::new().max_rect(text_rect).layout(egui::Layout::top_down(egui::Align::LEFT)));
-        text_ui.spacing_mut().item_spacing.y = 2.0;
+        text_ui.spacing_mut().item_spacing.y = 1.0;
         let full_tip = format!("{} \u{2014} {}", artist_text, title_text);
-        text_ui.add(egui::Label::new(egui::RichText::new(title_text.clone()).font(theme::semibold_font(14.0)).color(title_color)).selectable(false).truncate())
+        text_ui.add(egui::Label::new(egui::RichText::new(title_text.clone()).size(14.5).color(title_color)).selectable(false).truncate())
             .on_hover_text(full_tip.clone());
         text_ui.add(egui::Label::new(egui::RichText::new(artist_text.clone()).size(12.0).color(artist_color)).selectable(false).truncate())
             .on_hover_text(full_tip);
@@ -3971,7 +3944,7 @@ impl eframe::App for GuiAppImpl {
                     egui::vec2(cover_size, cover_size),
                 );
                 let current_cover = self.current_cover_medium().map(str::to_owned);
-                self.paint_cover(ui, cover_rect, current_cover.as_deref(), false);
+                self.paint_cover(ui, cover_rect, current_cover.as_deref());
                 let text_left = cover_rect.max.x + 12.0;
                 let text_right = (speaker_rect.min.x - 12.0).max(text_left + 48.0);
                 let text_h = 38.0;
@@ -4530,7 +4503,7 @@ impl eframe::App for GuiAppImpl {
                                         egui::pos2(card_rect.min.x + 12.0 + cover_size * 0.5, card_rect.center().y),
                                         egui::vec2(cover_size, cover_size),
                                     );
-                                    self.paint_cover(ui, cover_rect, pl_cover.as_deref(), false);
+                                    self.paint_cover(ui, cover_rect, pl_cover.as_deref());
                                     self.ensure_cjk_font(ui.ctx(), &pl_title);
                                     let c = pl_count.unwrap_or(0);
                                     let count_txt = format!("{} {}", c, tracks_word(c));
