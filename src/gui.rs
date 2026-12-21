@@ -463,9 +463,11 @@ fn draw_heartbeat(painter: &egui::Painter, rect: egui::Rect, color: egui::Color3
         point(18.5, 4.0),
         point(20.0, 0.0),
     ];
-    painter.line(pts.clone(), egui::epaint::PathStroke::new(1.6 * sy, color));
-    painter.circle_filled(pts[0], 0.8 * sy, color);
-    painter.circle_filled(*pts.last().unwrap(), 0.8 * sy, color);
+    let first = pts[0];
+    let last = pts[pts.len() - 1];
+    painter.line(pts, egui::epaint::PathStroke::new(1.6 * sy, color));
+    painter.circle_filled(first, 0.8 * sy, color);
+    painter.circle_filled(last, 0.8 * sy, color);
 }
 
 fn draw_brand_mark(painter: &egui::Painter, rect: egui::Rect) {
@@ -1274,6 +1276,7 @@ struct GuiAppImpl {
     add_states: std::collections::HashMap<TrackId, AddState>,
     delete_states: std::collections::HashMap<TrackId, DeleteState>,
     fps_enabled: bool,
+    tab_widths: Option<[f32; 4]>,
     fps_passes: u64,
     fps_frames: u64,
     fps_logic: u64,
@@ -1437,6 +1440,7 @@ impl GuiAppImpl {
             add_states: std::collections::HashMap::new(),
             delete_states: std::collections::HashMap::new(),
             fps_enabled: std::env::var_os("VKMUSIC_FPS").as_deref() == Some(std::ffi::OsStr::new("1")),
+            tab_widths: None,
             fps_passes: 0,
             fps_frames: 0,
             fps_logic: 0,
@@ -3264,6 +3268,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         let indic = if self.indic_font_loaded { theme::indic_font_bytes() } else { None };
         if cjk.is_some() || indic.is_some() {
             ctx.set_fonts(theme::font_definitions(cjk, indic));
+            self.tab_widths = None;
         }
     }
 
@@ -3481,9 +3486,9 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         let mut text_ui = ui.new_child(egui::UiBuilder::new().max_rect(text_rect).layout(egui::Layout::top_down(egui::Align::LEFT)));
         text_ui.spacing_mut().item_spacing.y = 1.0;
         let full_tip = format!("{} \u{2014} {}", artist_text, title_text);
-        text_ui.add(egui::Label::new(egui::RichText::new(title_text.clone()).size(14.5).color(title_color)).selectable(false).truncate())
+        text_ui.add(egui::Label::new(egui::RichText::new(title_text).size(14.5).color(title_color)).selectable(false).truncate())
             .on_hover_text(full_tip.clone());
-        text_ui.add(egui::Label::new(egui::RichText::new(artist_text.clone()).size(12.0).color(artist_color)).selectable(false).truncate())
+        text_ui.add(egui::Label::new(egui::RichText::new(artist_text).size(12.0).color(artist_color)).selectable(false).truncate())
             .on_hover_text(full_tip);
 
         let mut duration_ui = ui.new_child(egui::UiBuilder::new().max_rect(duration_rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
@@ -3973,7 +3978,7 @@ impl eframe::App for GuiAppImpl {
                 if !title.is_empty() {
                     left_ui.add(
                         egui::Label::new(
-                            egui::RichText::new(title.clone())
+                            egui::RichText::new(title)
                                 .font(theme::semibold_font(15.5))
                                 .color(if active { theme::TEXT } else { theme::MUTED }),
                         )
@@ -3983,7 +3988,7 @@ impl eframe::App for GuiAppImpl {
                 }
                 if !artist.is_empty() {
                     left_ui.add(
-                        egui::Label::new(egui::RichText::new(artist.clone()).size(12.5).color(theme::MUTED))
+                        egui::Label::new(egui::RichText::new(artist).size(12.5).color(theme::MUTED))
                             .selectable(false)
                             .truncate(),
                     ).on_hover_text(full_tip);
@@ -4203,8 +4208,10 @@ impl eframe::App for GuiAppImpl {
                 TAB_RECOMMENDATIONS_LABEL,
             ];
             let tabs = [Tab::MyMusic, Tab::Playlists, Tab::Search, Tab::Recommendations];
-            for (label, tab) in labels.iter().zip(tabs.iter()) {
-                let w = measure_label_width(ui, label, tab_font.clone()) + 22.0;
+            let tab_widths = *self.tab_widths.get_or_insert_with(|| {
+                std::array::from_fn(|i| measure_label_width(ui, labels[i], tab_font.clone()) + 22.0)
+            });
+            for ((label, tab), w) in labels.iter().zip(tabs.iter()).zip(tab_widths) {
                 let rect = egui::Rect::from_min_size(egui::pos2(tab_x, tab_y), egui::vec2(w, tab_h));
                 if text_tab(ui, rect, label, label, tab_font.clone(), self.active_tab == *tab) {
                     self.active_tab = *tab;
@@ -4795,3 +4802,4 @@ mod tests {
         assert!(!status_is_error(LOADING_MORE_TEXT));
     }
 }
+

@@ -1,6 +1,6 @@
 use eframe::egui;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 pub const APP_NAME: &str = "trueVK";
 
@@ -49,16 +49,15 @@ const JETBRAINS_MONO: &[u8] = include_bytes!("../assets/fonts/JetBrainsMono-Regu
 pub const SEMIBOLD_FAMILY: &str = "inter_semibold";
 pub const MONO_FAMILY: &str = "mono";
 
+static SEMIBOLD_FAMILY_ARC: LazyLock<Arc<str>> = LazyLock::new(|| Arc::from(SEMIBOLD_FAMILY));
+static MONO_FAMILY_ARC: LazyLock<Arc<str>> = LazyLock::new(|| Arc::from(MONO_FAMILY));
+
 pub fn semibold_font(size: f32) -> egui::FontId {
-    named_font(SEMIBOLD_FAMILY, size)
+    egui::FontId::new(size, egui::FontFamily::Name(Arc::clone(&*SEMIBOLD_FAMILY_ARC)))
 }
 
 pub fn mono_font(size: f32) -> egui::FontId {
-    named_font(MONO_FAMILY, size)
-}
-
-fn named_font(name: &str, size: f32) -> egui::FontId {
-    egui::FontId::new(size, egui::FontFamily::Name(Arc::from(name)))
+    egui::FontId::new(size, egui::FontFamily::Name(Arc::clone(&*MONO_FAMILY_ARC)))
 }
 
 fn insert_at(names: &mut Vec<String>, name: &str, index: usize) {
