@@ -4,32 +4,32 @@ use std::sync::{Arc, LazyLock};
 
 pub const APP_NAME: &str = "trueVK";
 
-pub const BG: egui::Color32 = egui::Color32::from_rgb(0x0A, 0x0D, 0x13);
-pub const PANEL: egui::Color32 = egui::Color32::from_rgb(0x10, 0x14, 0x1D);
-pub const DECK: egui::Color32 = egui::Color32::from_rgb(0x0E, 0x12, 0x1A);
-pub const SURFACE: egui::Color32 = egui::Color32::from_rgb(0x15, 0x1A, 0x24);
-pub const SURFACE_HIGH: egui::Color32 = egui::Color32::from_rgb(0x1C, 0x23, 0x30);
-pub const HOVER: egui::Color32 = egui::Color32::from_rgb(0x1A, 0x21, 0x2E);
-pub const ROW_HOVER: egui::Color32 = egui::Color32::from_rgb(0x13, 0x19, 0x23);
-pub const ROW_PLAYING: egui::Color32 = egui::Color32::from_rgb(0x12, 0x1E, 0x32);
-pub const SELECTED: egui::Color32 = egui::Color32::from_rgb(0x17, 0x2A, 0x47);
-pub const BORDER: egui::Color32 = egui::Color32::from_rgb(0x20, 0x28, 0x36);
-pub const HAIRLINE: egui::Color32 = egui::Color32::from_rgb(0x2C, 0x36, 0x47);
+pub const BG: egui::Color32 = egui::Color32::from_rgb(14, 15, 22);
+pub const PANEL: egui::Color32 = egui::Color32::from_rgb(21, 23, 33);
+pub const DECK: egui::Color32 = egui::Color32::from_rgb(24, 26, 38);
+pub const SURFACE: egui::Color32 = egui::Color32::from_rgb(30, 33, 46);
+pub const SURFACE_HIGH: egui::Color32 = egui::Color32::from_rgb(41, 45, 63);
+pub const HOVER: egui::Color32 = egui::Color32::from_rgb(48, 53, 74);
+pub const ROW_HOVER: egui::Color32 = SURFACE;
+pub const ROW_PLAYING: egui::Color32 = egui::Color32::from_rgb(22, 51, 53);
+pub const SELECTED: egui::Color32 = egui::Color32::from_rgb(53, 60, 106);
+pub const BORDER: egui::Color32 = egui::Color32::from_rgb(47, 51, 69);
+pub const HAIRLINE: egui::Color32 = egui::Color32::from_rgb(71, 77, 101);
 pub const TEXT: egui::Color32 = egui::Color32::from_rgb(0xEE, 0xF2, 0xF8);
 pub const TEXT_SOFT: egui::Color32 = egui::Color32::from_rgb(0xD3, 0xDA, 0xE6);
-pub const MUTED: egui::Color32 = egui::Color32::from_rgb(0x89, 0x94, 0xA8);
-pub const FAINT: egui::Color32 = egui::Color32::from_rgb(0x5E, 0x69, 0x7D);
-pub const ACCENT: egui::Color32 = egui::Color32::from_rgb(0x4C, 0x8D, 0xFF);
-pub const ACCENT_HOVER: egui::Color32 = egui::Color32::from_rgb(0x70, 0xA5, 0xFF);
-pub const ACCENT_PRESSED: egui::Color32 = egui::Color32::from_rgb(0x3B, 0x78, 0xE6);
-pub const ACCENT_DIM: egui::Color32 = egui::Color32::from_rgb(0x1D, 0x3A, 0x66);
+pub const MUTED: egui::Color32 = egui::Color32::from_rgb(166, 174, 196);
+pub const FAINT: egui::Color32 = egui::Color32::from_rgb(128, 137, 161);
+pub const ACCENT: egui::Color32 = egui::Color32::from_rgb(154, 167, 255);
+pub const ACCENT_HOVER: egui::Color32 = egui::Color32::from_rgb(184, 194, 255);
+pub const ACCENT_PRESSED: egui::Color32 = egui::Color32::from_rgb(125, 141, 239);
+pub const ACCENT_DIM: egui::Color32 = SELECTED;
+pub const PLAYING: egui::Color32 = egui::Color32::from_rgb(108, 232, 199);
 pub const ACCENT_ON: egui::Color32 = egui::Color32::from_rgb(0x06, 0x10, 0x22);
 pub const DANGER: egui::Color32 = egui::Color32::from_rgb(0xEF, 0x5D, 0x69);
 pub const WARN: egui::Color32 = egui::Color32::from_rgb(0xF2, 0xB8, 0x5C);
 
 pub const RADIUS_SM: u8 = 8;
 pub const RADIUS_MD: u8 = 12;
-pub const RADIUS_LG: u8 = 16;
 pub const RADIUS_ROW: u8 = 10;
 
 pub fn accent_alpha(alpha: u8) -> egui::Color32 {
@@ -93,7 +93,7 @@ pub fn apply(ctx: &egui::Context) {
     visuals.widgets.noninteractive.corner_radius = egui::CornerRadius::same(RADIUS_SM);
     visuals.widgets.inactive.weak_bg_fill = SURFACE;
     visuals.widgets.inactive.bg_fill = HOVER;
-    visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, BORDER);
+    visuals.widgets.inactive.bg_stroke = egui::Stroke::NONE;
     visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0, TEXT_SOFT);
     visuals.widgets.inactive.corner_radius = egui::CornerRadius::same(RADIUS_SM);
     visuals.widgets.hovered.weak_bg_fill = HOVER;
@@ -115,15 +115,15 @@ pub fn apply(ctx: &egui::Context) {
     ctx.set_theme(egui::ThemePreference::Dark);
     ctx.all_styles_mut(|style| {
         style.text_styles = [
-            (egui::TextStyle::Small, egui::FontId::proportional(11.5)),
-            (egui::TextStyle::Body, egui::FontId::proportional(13.5)),
-            (egui::TextStyle::Button, egui::FontId::proportional(13.0)),
+            (egui::TextStyle::Small, egui::FontId::proportional(12.0)),
+            (egui::TextStyle::Body, egui::FontId::proportional(14.0)),
+            (egui::TextStyle::Button, semibold_font(13.0)),
             (egui::TextStyle::Heading, semibold_font(19.0)),
             (egui::TextStyle::Monospace, egui::FontId::new(12.5, egui::FontFamily::Monospace)),
         ]
         .into();
-        style.spacing.item_spacing = egui::vec2(8.0, 5.0);
-        style.spacing.window_margin = egui::Margin::same(10);
+        style.spacing.item_spacing = egui::vec2(8.0, 8.0);
+        style.spacing.window_margin = egui::Margin::same(8);
         style.spacing.button_padding = egui::vec2(12.0, 5.0);
         let mut scroll = egui::style::ScrollStyle::thin();
         scroll.bar_width = 6.0;
@@ -145,10 +145,9 @@ pub fn font_definitions(cjk: Option<(Vec<u8>, u32)>, indic: Option<(Vec<u8>, u32
     if let Some(names) = fonts.families.get_mut(&egui::FontFamily::Monospace) {
         insert_at(names, "JetBrainsMono", 0);
     }
-    fonts.families.insert(
-        egui::FontFamily::Name(Arc::from(SEMIBOLD_FAMILY)),
-        vec!["InterSemiBold".to_owned()],
-    );
+    let mut semibold = fonts.families[&egui::FontFamily::Proportional].clone();
+    semibold.insert(0, "InterSemiBold".to_owned());
+    fonts.families.insert(egui::FontFamily::Name(Arc::clone(&SEMIBOLD_FAMILY_ARC)), semibold);
     fonts.families.insert(
         egui::FontFamily::Name(Arc::from(MONO_FAMILY)),
         vec!["JetBrainsMono".to_owned()],

@@ -35,9 +35,9 @@ const HOTKEY_NAME_STOP: &str = "\u{0421}\u{0442}\u{043e}\u{043f}";
 const HOTKEY_NAME_NEXT: &str = "\u{0414}\u{0430}\u{043b}\u{0435}\u{0435}";
 const HOTKEY_NAME_PREV: &str = "\u{041d}\u{0430}\u{0437}\u{0430}\u{0434}";
 const REC_NO_SUITABLE_TRACKS_TEXT: &str = "\u{0411}\u{043E}\u{043B}\u{044C}\u{0448}\u{0435} \u{043D}\u{0435}\u{0442} \u{043F}\u{043E}\u{0434}\u{0445}\u{043E}\u{0434}\u{044F}\u{0449}\u{0438}\u{0445} \u{0442}\u{0440}\u{0435}\u{043A}\u{043E}\u{0432}";
-const TRACK_ROW_HEIGHT: f32 = 52.0;
-const LIST_SIDE_INSET: f32 = 12.0;
-const ROW_SIDE_INSET: f32 = 6.0;
+const TRACK_ROW_HEIGHT: f32 = 48.0;
+const LIST_SIDE_INSET: f32 = 8.0;
+const ROW_SIDE_INSET: f32 = LIST_SIDE_INSET;
 const ADD_TRACK_TOOLTIP: &str = "\u{0414}\u{043E}\u{0431}\u{0430}\u{0432}\u{0438}\u{0442}\u{044C} \u{0432} \u{043C}\u{043E}\u{044E} \u{043C}\u{0443}\u{0437}\u{044B}\u{043A}\u{0443}";
 const REMOVE_TRACK_TOOLTIP: &str = "\u{0423}\u{0434}\u{0430}\u{043B}\u{0438}\u{0442}\u{044C}";
 const NOTHING_PLAYING_TEXT: &str = "\u{041D}\u{0438}\u{0447}\u{0435}\u{0433}\u{043E} \u{043D}\u{0435} \u{0438}\u{0433}\u{0440}\u{0430}\u{0435}\u{0442}";
@@ -184,7 +184,7 @@ const EMPTY_PLAYLIST_TRACKS_SUB: &str = "\u{0434}\u{043E}\u{0431}\u{0430}\u{0432
 const EMPTY_REC_NO_MORE_MAIN: &str = "\u{0431}\u{043E}\u{043B}\u{044C}\u{0448}\u{0435} \u{043D}\u{0435}\u{0442}. \u{0432}\u{043E}\u{043E}\u{0431}\u{0449}\u{0435}.";
 const EMPTY_REC_NO_MORE_SUB: &str = "\u{043D}\u{0430}\u{0436}\u{043C}\u{0438} \u{00AB}\u{041E}\u{0431}\u{043D}\u{043E}\u{0432}\u{0438}\u{0442}\u{044C}\u{00BB}, \u{0432}\u{0434}\u{0440}\u{0443}\u{0433} \u{043F}\u{043E}\u{0432}\u{0435}\u{0437}\u{0451}\u{0442}";
 const TOP_BAR_H: f32 = 48.0;
-const TOP_TAB_GAP: f32 = 6.0;
+const TOP_TAB_GAP: f32 = 8.0;
 const TOP_MENU_SIZE: f32 = 28.0;
 const PANEL_MARGIN_X: f32 = 16.0;
 const PANEL_HEIGHT: f32 = 132.0;
@@ -394,7 +394,7 @@ fn paint_bar(
     painter.rect_filled(
         egui::Rect::from_min_max(egui::pos2(x0, y - half), egui::pos2(x1, y + half)),
         r,
-        theme::BORDER,
+        theme::HAIRLINE,
     );
     if value > 0.0 {
         painter.rect_filled(
@@ -405,42 +405,9 @@ fn paint_bar(
     }
     if handle {
         let pos = egui::pos2(fill_x, y);
-        painter.circle_filled(pos, 8.5, theme::accent_alpha(56));
-        painter.circle_filled(pos, 5.2, theme::ACCENT_HOVER);
-        painter.circle_filled(pos, 2.1, theme::BG);
+        painter.circle_filled(pos, 7.0, theme::DECK);
+        painter.circle_filled(pos, 5.0, fill_color);
     }
-}
-
-fn accent_rgb() -> [u8; 3] {
-    let [r, g, b, _a] = theme::ACCENT.to_array();
-    [r, g, b]
-}
-
-fn draw_ambient_wash(painter: &egui::Painter, rect: egui::Rect, color: [u8; 3], top_left_alpha: u8, bottom_left_alpha: u8) {
-    if rect.width() <= 0.0 || rect.height() <= 0.0 { return; }
-    let make = |pos: egui::Pos2, a: u8| {
-        let scale = a as u32;
-        egui::epaint::Vertex {
-            pos,
-            uv: egui::pos2(0.0, 0.0),
-            color: egui::Color32::from_rgba_premultiplied(
-                (color[0] as u32 * scale / 255) as u8,
-                (color[1] as u32 * scale / 255) as u8,
-                (color[2] as u32 * scale / 255) as u8,
-                a,
-            ),
-        }
-    };
-    let fade_x = rect.min.x + rect.width() * 0.72;
-    let mut mesh = egui::Mesh::with_texture(egui::TextureId::default());
-    mesh.vertices = vec![
-        make(rect.left_top(), top_left_alpha),
-        make(egui::pos2(fade_x, rect.min.y), 0),
-        make(rect.left_bottom(), bottom_left_alpha),
-        make(egui::pos2(fade_x, rect.max.y), 0),
-    ];
-    mesh.indices = vec![0, 1, 2, 1, 3, 2];
-    painter.add(egui::Shape::mesh(mesh));
 }
 
 fn measure_label_width(ui: &egui::Ui, text: &str, font: egui::FontId) -> f32 {
@@ -480,10 +447,10 @@ fn draw_empty_state(ui: &mut egui::Ui, rect: egui::Rect, main: &str, sub: Option
     let center_x = rect.center().x;
     let center_y = rect.min.y + rect.height() * 0.4;
     let tile = egui::Rect::from_center_size(egui::pos2(center_x, center_y - 30.0), egui::vec2(56.0, 56.0));
-    painter.rect_filled(tile, egui::CornerRadius::same(16), theme::accent_alpha(18));
+    painter.rect_filled(tile, egui::CornerRadius::same(theme::RADIUS_MD), theme::accent_alpha(18));
     painter.rect_stroke(
         tile,
-        egui::CornerRadius::same(16),
+        egui::CornerRadius::same(theme::RADIUS_MD),
         egui::Stroke::new(1.0, theme::accent_alpha(60)),
         egui::StrokeKind::Inside,
     );
@@ -512,10 +479,10 @@ fn draw_error_state(ui: &mut egui::Ui, rect: egui::Rect, id: &str, main: &str, s
     let center_y = rect.min.y + rect.height() * 0.4;
     let tile = egui::Rect::from_center_size(egui::pos2(center_x, center_y - 30.0), egui::vec2(56.0, 56.0));
     let painter = ui.painter_at(rect);
-    painter.rect_filled(tile, egui::CornerRadius::same(16), theme::warn_alpha(20));
+    painter.rect_filled(tile, egui::CornerRadius::same(theme::RADIUS_MD), theme::warn_alpha(20));
     painter.rect_stroke(
         tile,
-        egui::CornerRadius::same(16),
+        egui::CornerRadius::same(theme::RADIUS_MD),
         egui::Stroke::new(1.0, theme::warn_alpha(70)),
         egui::StrokeKind::Inside,
     );
@@ -550,12 +517,12 @@ fn draw_skeleton_rows(ui: &mut egui::Ui, rect: egui::Rect, row_h: f32) {
     let card_left = rect.min.x + ROW_SIDE_INSET;
     let cover_left = card_left + 24.0;
     let cover_size = 40.0;
-    let duration_right = rect.max.x - ROW_SIDE_INSET - 10.0;
+    let duration_right = rect.max.x - ROW_SIDE_INSET - 8.0;
     let duration_w = 46.0;
-    let text_left = cover_left + cover_size + 11.0;
+    let text_left = cover_left + cover_size + 8.0;
     let text_w = (duration_right - duration_w - 40.0 - text_left).max(80.0);
     for i in 0..9 {
-        let cy = rect.min.y + row_h * (i as f32) + row_h * 0.5;
+        let cy = rect.min.y + (row_h + ui.spacing().item_spacing.y) * i as f32 + row_h * 0.5;
         painter.rect_filled(
             egui::Rect::from_center_size(egui::pos2(card_left + 10.0, cy), egui::vec2(11.0, 8.0)),
             egui::CornerRadius::same(4),
@@ -563,7 +530,7 @@ fn draw_skeleton_rows(ui: &mut egui::Ui, rect: egui::Rect, row_h: f32) {
         );
         painter.rect_filled(
             egui::Rect::from_center_size(egui::pos2(cover_left + cover_size * 0.5, cy), egui::vec2(cover_size, cover_size)),
-            egui::CornerRadius::same(6),
+            egui::CornerRadius::same(theme::RADIUS_SM),
             theme::SURFACE_HIGH,
         );
         painter.rect_filled(
@@ -629,15 +596,14 @@ fn text_tab(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str, font: eg
     let resp = ui.interact(rect, ui.make_persistent_id(id), egui::Sense::click());
     let hovered = resp.hovered();
     let painter = ui.painter();
-    let pill = rect.shrink2(egui::vec2(0.0, 4.0));
-    let radius = egui::CornerRadius::same(10);
+    let pill = rect.shrink2(egui::vec2(0.0, 2.0));
+    let radius = egui::CornerRadius::same(theme::RADIUS_ROW);
     if active {
-        painter.rect_filled(pill, radius, theme::accent_alpha(30));
-        painter.rect_stroke(pill, radius, egui::Stroke::new(1.0, theme::accent_alpha(92)), egui::StrokeKind::Inside);
-    } else if hovered {
+        painter.rect_filled(pill, radius, if hovered { theme::ACCENT_HOVER } else { theme::ACCENT });
+    } else if hovered || resp.has_focus() {
         painter.rect_filled(pill, radius, theme::HOVER);
     }
-    let color = if active || hovered { theme::TEXT } else { theme::MUTED };
+    let color = if active { theme::ACCENT_ON } else if hovered || resp.has_focus() { theme::TEXT } else { theme::MUTED };
     painter.text(rect.center(), egui::Align2::CENTER_CENTER, label, font, color);
     if hovered {
         resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -664,18 +630,10 @@ fn styled_search_field(ui: &mut egui::Ui, rect: egui::Rect, value: &mut String, 
             .hint_text(egui::RichText::new(hint).color(theme::MUTED)),
     );
     let focused = resp.has_focus();
-    if focused {
-        ui.painter().rect_stroke(
-            rect.expand(3.0),
-            egui::CornerRadius::same(13),
-            egui::Stroke::new(2.0, theme::accent_alpha(44)),
-            egui::StrokeKind::Outside,
-        );
-    }
     ui.painter().rect_stroke(
         rect,
         radius,
-        egui::Stroke::new(1.0, if focused { theme::ACCENT } else { theme::BORDER }),
+        if focused { egui::Stroke::new(2.0, theme::ACCENT) } else { egui::Stroke::new(1.0, if resp.hovered() { theme::HAIRLINE } else { theme::BORDER }) },
         egui::StrokeKind::Inside,
     );
     draw_magnifier(ui.painter(), egui::pos2(rect.min.x + 16.0, rect.center().y));
@@ -699,7 +657,7 @@ fn styled_search_field(ui: &mut egui::Ui, rect: egui::Rect, value: &mut String, 
 fn ghost_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str) -> bool {
     let resp = ui.interact(rect, ui.make_persistent_id(id), egui::Sense::click());
     let hovered = resp.hovered();
-    let radius = egui::CornerRadius::same((rect.height() * 0.5).round().clamp(8.0, 17.0) as u8);
+    let radius = egui::CornerRadius::same(theme::RADIUS_ROW);
     let painter = ui.painter();
     painter.rect_filled(rect, radius, if hovered { theme::HOVER } else { theme::SURFACE });
     painter.rect_stroke(
@@ -719,7 +677,7 @@ fn primary_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &st
     let resp = ui.interact(rect, ui.make_persistent_id(id), egui::Sense::click());
     let hovered = resp.hovered();
     let pressed = resp.is_pointer_button_down_on();
-    let radius = egui::CornerRadius::same((rect.height() * 0.5).round().clamp(8.0, 20.0) as u8);
+    let radius = egui::CornerRadius::same(theme::RADIUS_ROW);
     let painter = ui.painter();
     let fill = if pressed { theme::ACCENT_PRESSED } else if hovered { theme::ACCENT_HOVER } else { theme::ACCENT };
     painter.rect_filled(rect, radius, fill);
@@ -733,7 +691,7 @@ fn primary_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &st
 fn confirm_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str, primary: bool) -> bool {
     let resp = ui.interact(rect, ui.make_persistent_id(id), egui::Sense::click());
     let hovered = resp.hovered();
-    let radius = egui::CornerRadius::same((rect.height() * 0.5).round().clamp(7.0, 12.0) as u8);
+    let radius = egui::CornerRadius::same(theme::RADIUS_SM);
     let painter = ui.painter();
     let (fill, text) = if primary {
         (if hovered { theme::ACCENT_HOVER } else { theme::ACCENT }, theme::ACCENT_ON)
@@ -759,7 +717,7 @@ fn confirm_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &st
 fn back_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str) -> bool {
     let resp = ui.interact(rect, ui.make_persistent_id(id), egui::Sense::click());
     let hovered = resp.hovered();
-    let radius = egui::CornerRadius::same((rect.height() * 0.5).round().clamp(8.0, 17.0) as u8);
+    let radius = egui::CornerRadius::same(theme::RADIUS_ROW);
     let painter = ui.painter();
     painter.rect_filled(rect, radius, if hovered { theme::HOVER } else { theme::SURFACE });
     painter.rect_stroke(
@@ -823,18 +781,10 @@ fn styled_login_field(ui: &mut egui::Ui, rect: egui::Rect, id: egui::Id, value: 
         )
     }).inner;
     let focused = resp.has_focus();
-    if focused {
-        ui.painter().rect_stroke(
-            rect.expand(3.0),
-            egui::CornerRadius::same(13),
-            egui::Stroke::new(2.0, theme::accent_alpha(44)),
-            egui::StrokeKind::Outside,
-        );
-    }
     ui.painter().rect_stroke(
         rect,
         radius,
-        egui::Stroke::new(1.0, if focused { theme::ACCENT } else { theme::BORDER }),
+        if focused { egui::Stroke::new(2.0, theme::ACCENT) } else { egui::Stroke::new(1.0, if resp.hovered() { theme::HAIRLINE } else { theme::BORDER }) },
         egui::StrokeKind::Inside,
     );
     resp
@@ -846,7 +796,7 @@ fn draw_playing_marker(ui: &egui::Ui, rect: egui::Rect, paused: bool) {
     if paused {
         for dx in [-3.0, 3.0] {
             let bar = egui::Rect::from_center_size(egui::pos2(center.x + dx, center.y), egui::vec2(2.6, 11.0));
-            painter.rect_filled(bar, egui::CornerRadius::same(1), theme::ACCENT);
+            painter.rect_filled(bar, egui::CornerRadius::same(1), theme::PLAYING);
         }
         return;
     }
@@ -860,7 +810,7 @@ fn draw_playing_marker(ui: &egui::Ui, rect: egui::Rect, paused: bool) {
             egui::pos2(start_x + bar_w * 0.5 + i as f32 * (bar_w + gap), center.y),
             egui::vec2(bar_w, *h),
         );
-        painter.rect_filled(bar, egui::CornerRadius::same(1), theme::ACCENT);
+        painter.rect_filled(bar, egui::CornerRadius::same(1), theme::PLAYING);
     }
 }
 
@@ -873,7 +823,7 @@ fn transport_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, icon: Transpo
     if is_primary {
         if enabled {
             let r = rect.width() * 0.5;
-            let fill = if hovered { theme::ACCENT_HOVER } else { theme::ACCENT };
+            let fill = if resp.is_pointer_button_down_on() { theme::ACCENT_PRESSED } else if hovered || resp.has_focus() { theme::ACCENT_HOVER } else { theme::ACCENT };
             painter.circle_filled(center, r, fill);
         } else {
             painter.circle_filled(center, rect.width() * 0.5, theme::SURFACE);
@@ -3152,7 +3102,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 egui::Frame::new()
                     .fill(theme::SURFACE)
                     .stroke(egui::Stroke::new(1.0, theme::HAIRLINE))
-                    .corner_radius(egui::CornerRadius::same(theme::RADIUS_LG))
+                    .corner_radius(egui::CornerRadius::same(theme::RADIUS_MD))
                     .shadow(egui::epaint::Shadow {
                         offset: [0, 12],
                         blur: 32,
@@ -3337,7 +3287,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
     fn paint_cover(&mut self, ui: &egui::Ui, rect: egui::Rect, url: Option<&str>) {
         self.request_cover(url);
         let texture = url.and_then(|url| self.cover_cache.texture(url));
-        let corner = egui::CornerRadius::same(if rect.width() >= 56.0 { theme::RADIUS_MD } else { 6 });
+        let corner = egui::CornerRadius::same(if rect.width() >= 56.0 { theme::RADIUS_MD } else { theme::RADIUS_SM });
         if let Some(texture) = texture {
             egui::Image::new(&texture)
                 .fit_to_exact_size(rect.size())
@@ -3348,7 +3298,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             let cx = rect.center().x;
             let cy = rect.center().y;
             let s = rect.width().min(rect.height());
-            let note_color = theme::HAIRLINE;
+            let note_color = theme::ACCENT_HOVER;
             let head = egui::pos2(cx - s * 0.08, cy + s * 0.14);
             let head_r = s * 0.105;
             ui.painter().circle_filled(head, head_r, note_color);
@@ -3358,21 +3308,11 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 [egui::pos2(stem_x, head.y), egui::pos2(stem_x, stem_top)],
                 egui::Stroke::new(2.0, note_color),
             );
-            ui.painter().line(
-                vec![
-                    egui::pos2(stem_x, stem_top),
-                    egui::pos2(stem_x + s * 0.15, stem_top + s * 0.06),
-                    egui::pos2(stem_x + s * 0.17, stem_top + s * 0.15),
-                ],
-                egui::Stroke::new(2.0, note_color),
+            ui.painter().line_segment(
+                [egui::pos2(stem_x, stem_top), egui::pos2(stem_x + s * 0.16, stem_top + s * 0.07)],
+                egui::Stroke::new(3.0, note_color),
             );
         }
-        ui.painter().rect_stroke(
-            rect,
-            corner,
-            egui::Stroke::new(1.0, theme::BORDER),
-            egui::StrokeKind::Inside,
-        );
     }
 
     fn current_cover_medium(&self) -> Option<&str> {
@@ -3408,11 +3348,11 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
 
-        let card_rect = rect.shrink2(egui::vec2(ROW_SIDE_INSET, 2.0));
-        let corner = egui::CornerRadius::same(theme::RADIUS_SM);
+        let card_rect = rect.shrink2(egui::vec2(ROW_SIDE_INSET, 0.0));
+        let corner = egui::CornerRadius::same(theme::RADIUS_ROW);
         if is_playing {
             ui.painter().rect_filled(card_rect, corner, theme::ROW_PLAYING);
-        } else if row_hovered {
+        } else if row_hovered || (playable && resp.has_focus()) {
             ui.painter().rect_filled(card_rect, corner, theme::ROW_HOVER);
         }
 
@@ -3429,14 +3369,14 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         let duration_w = 46.0;
         let action_w = if delete_confirm { 166.0 } else { 28.0 };
         let duration_rect = egui::Rect::from_min_size(
-            egui::pos2(card_rect.max.x - 10.0 - duration_w, card_rect.min.y),
+            egui::pos2(card_rect.max.x - 8.0 - duration_w, card_rect.min.y),
             egui::vec2(duration_w, card_rect.height()),
         );
         let action_rect = egui::Rect::from_min_size(
             egui::pos2(duration_rect.min.x - 8.0 - action_w, card_rect.min.y),
             egui::vec2(action_w, card_rect.height()),
         );
-        let text_min_x = cover_rect.max.x + 11.0;
+        let text_min_x = cover_rect.max.x + 8.0;
         let badge_font = egui::FontId::proportional(10.5);
         let badge_rect = if playable {
             egui::Rect::NOTHING
@@ -3448,7 +3388,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             )
         };
         let text_right = if playable { action_rect.min.x - 8.0 } else { badge_rect.min.x - 8.0 };
-        let text_h = 36.0;
+        let text_h = 38.0;
         let text_rect = egui::Rect::from_min_size(
             egui::pos2(text_min_x, card_rect.center().y - text_h * 0.5),
             egui::vec2((text_right - text_min_x).max(40.0), text_h),
@@ -3488,20 +3428,20 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         }
 
         let dim = theme::FAINT;
-        let title_color = if !playable { dim } else if is_playing { theme::ACCENT_HOVER } else { theme::TEXT };
+        let title_color = if !playable { dim } else if is_playing { theme::PLAYING } else { theme::TEXT };
         let artist_color = if !playable { dim } else if is_playing { theme::TEXT_SOFT } else { theme::MUTED };
         let mut text_ui = ui.new_child(egui::UiBuilder::new().max_rect(text_rect).layout(egui::Layout::top_down(egui::Align::LEFT)));
         text_ui.spacing_mut().item_spacing.y = 1.0;
         let full_tip = format!("{} \u{2014} {}", artist_text, title_text);
-        text_ui.add(egui::Label::new(egui::RichText::new(title_text).size(14.5).color(title_color)).selectable(false).truncate())
+        text_ui.add(egui::Label::new(egui::RichText::new(title_text).font(theme::semibold_font(14.0)).color(title_color)).selectable(false).truncate())
             .on_hover_text(full_tip.clone());
-        text_ui.add(egui::Label::new(egui::RichText::new(artist_text).size(12.0).color(artist_color)).selectable(false).truncate())
+        text_ui.add(egui::Label::new(egui::RichText::new(artist_text).size(13.0).color(artist_color)).selectable(false).truncate())
             .on_hover_text(full_tip);
 
         let mut duration_ui = ui.new_child(egui::UiBuilder::new().max_rect(duration_rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
         duration_ui.set_min_height(card_rect.height());
-        let time_color = if playable { theme::MUTED } else { dim };
-        duration_ui.add(egui::Label::new(egui::RichText::new(dur).font(theme::mono_font(11.5)).color(time_color)).selectable(false));
+        let time_color = if !playable { dim } else if is_playing { theme::PLAYING } else { theme::MUTED };
+        duration_ui.add(egui::Label::new(egui::RichText::new(dur).font(theme::mono_font(12.0)).color(time_color)).selectable(false));
 
         let mut action_ui = ui.new_child(egui::UiBuilder::new().max_rect(action_rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
         action_ui.set_min_height(card_rect.height());
@@ -3823,8 +3763,6 @@ impl eframe::App for GuiAppImpl {
                 );
                 let cover_dom = self.current_cover_medium()
                     .and_then(|url| self.cover_cache.dominant_color(url));
-                let ambient = cover_dom.unwrap_or(accent_rgb());
-                draw_ambient_wash(ui.painter(), full_bar, ambient, 58, 30);
                 let p = ui.painter();
                 p.line_segment(
                     [
@@ -3832,15 +3770,6 @@ impl eframe::App for GuiAppImpl {
                         egui::pos2(full_bar.max.x, top_y + 0.5),
                     ],
                     egui::Stroke::new(1.0, theme::BORDER),
-                );
-                let rule_w = 88.0_f32.min(full_bar.width() * 0.16);
-                let rule_cx = full_bar.center().x;
-                p.line_segment(
-                    [
-                        egui::pos2(rule_cx - rule_w * 0.5, top_y + 0.5),
-                        egui::pos2(rule_cx + rule_w * 0.5, top_y + 0.5),
-                    ],
-                    egui::Stroke::new(1.0, theme::accent_alpha(132)),
                 );
 
                 let has_duration = self.now_playing.as_ref()
@@ -3878,10 +3807,10 @@ impl eframe::App for GuiAppImpl {
                 );
                 let seek_resp = ui.interact(progress_rect, ui.make_persistent_id("bottom.seek"), egui::Sense::click_and_drag());
                 let seek_active = has_duration && (seek_resp.hovered() || seek_resp.dragged());
-                let seek_fill = if cover_dom.is_some() {
-                    egui::Color32::from_rgb(ambient[0], ambient[1], ambient[2]).lerp_to_gamma(egui::Color32::WHITE, 0.22)
+                let seek_fill = if let Some([r, g, b]) = cover_dom {
+                    egui::Color32::from_rgb(r, g, b).lerp_to_gamma(theme::PLAYING, 0.8)
                 } else {
-                    theme::ACCENT
+                    theme::PLAYING
                 };
                 paint_bar(
                     ui.painter(),
@@ -3959,7 +3888,7 @@ impl eframe::App for GuiAppImpl {
                 self.paint_cover(ui, cover_rect, current_cover.as_deref());
                 let text_left = cover_rect.max.x + 12.0;
                 let text_right = (speaker_rect.min.x - 12.0).max(text_left + 48.0);
-                let text_h = 38.0;
+                let text_h = 40.0;
                 let text_rect = egui::Rect::from_min_max(
                     egui::pos2(text_left, text_cy - text_h * 0.5),
                     egui::pos2(text_right, text_cy + text_h * 0.5),
@@ -3986,7 +3915,7 @@ impl eframe::App for GuiAppImpl {
                     left_ui.add(
                         egui::Label::new(
                             egui::RichText::new(title)
-                                .font(theme::semibold_font(15.5))
+                                .font(theme::semibold_font(16.0))
                                 .color(if active { theme::TEXT } else { theme::MUTED }),
                         )
                         .selectable(false)
@@ -3995,7 +3924,7 @@ impl eframe::App for GuiAppImpl {
                 }
                 if !artist.is_empty() {
                     left_ui.add(
-                        egui::Label::new(egui::RichText::new(artist).size(12.5).color(theme::MUTED))
+                        egui::Label::new(egui::RichText::new(artist).size(13.0).color(theme::MUTED))
                             .selectable(false)
                             .truncate(),
                     ).on_hover_text(full_tip);
@@ -4099,7 +4028,7 @@ impl eframe::App for GuiAppImpl {
                     volume_cy,
                     self.volume,
                     if vol_active { 4.0 } else { 2.5 },
-                    if vol_active { seek_fill } else { theme::TEXT_SOFT },
+                    if vol_active { theme::ACCENT_HOVER } else { theme::ACCENT },
                     vol_active,
                 );
                 if vol_active {
@@ -4149,12 +4078,12 @@ impl eframe::App for GuiAppImpl {
                     ));
                     tp.rect_filled(
                         toast_rect,
-                        egui::CornerRadius::same(13),
+                        egui::CornerRadius::same(theme::RADIUS_MD),
                         theme::SURFACE_HIGH,
                     );
                     tp.rect_stroke(
                         toast_rect,
-                        egui::CornerRadius::same(13),
+                        egui::CornerRadius::same(theme::RADIUS_MD),
                         egui::Stroke::new(
                             1.0,
                             if is_err { theme::WARN } else { theme::accent_alpha(85) },
@@ -4404,7 +4333,7 @@ impl eframe::App for GuiAppImpl {
                                     ui.add(
                                         egui::Label::new(
                                             egui::RichText::new(&pl_title)
-                                                .font(theme::semibold_font(14.5))
+                                                .font(theme::semibold_font(16.0))
                                                 .color(theme::TEXT),
                                         )
                                         .selectable(false)
@@ -4521,21 +4450,15 @@ impl eframe::App for GuiAppImpl {
                                     let pl_cover = self.playlists[i].cover_small.clone();
                                     let pl_count = self.playlists[i].count;
                                     let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, row_h), egui::Sense::click());
-                                    let card_rect = rect.shrink2(egui::vec2(LIST_SIDE_INSET, 2.0));
+                                    let card_rect = rect.shrink2(egui::vec2(LIST_SIDE_INSET, 0.0));
                                     let corner = egui::CornerRadius::same(theme::RADIUS_ROW);
                                     if resp.hovered() {
                                         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                                         ui.painter().rect_filled(card_rect, corner, theme::ROW_HOVER);
-                                        ui.painter().rect_stroke(
-                                            card_rect,
-                                            corner,
-                                            egui::Stroke::new(1.0, theme::BORDER),
-                                            egui::StrokeKind::Inside,
-                                        );
                                     }
                                     let cover_size = 40.0;
                                     let cover_rect = egui::Rect::from_center_size(
-                                        egui::pos2(card_rect.min.x + 12.0 + cover_size * 0.5, card_rect.center().y),
+                                        egui::pos2(card_rect.min.x + 24.0 + cover_size * 0.5, card_rect.center().y),
                                         egui::vec2(cover_size, cover_size),
                                     );
                                     self.paint_cover(ui, cover_rect, pl_cover.as_deref());
@@ -4549,7 +4472,7 @@ impl eframe::App for GuiAppImpl {
                                         egui::pos2(card_rect.max.x - 32.0, card_rect.max.y),
                                     );
                                     let title_rect = egui::Rect::from_min_max(
-                                        egui::pos2(cover_rect.max.x + 12.0, card_rect.min.y),
+                                        egui::pos2(cover_rect.max.x + 8.0, card_rect.min.y),
                                         egui::pos2((count_rect.min.x - 12.0).max(cover_rect.max.x + 20.0), card_rect.max.y),
                                     );
                                     let mut title_ui = ui.new_child(egui::UiBuilder::new().max_rect(title_rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
@@ -4678,7 +4601,7 @@ impl eframe::App for GuiAppImpl {
                         let resp = ui.interact(button_rect, ui.make_persistent_id("rec.refresh"), egui::Sense::click());
                         let hovered = resp.hovered();
                         let pressed = resp.is_pointer_button_down_on();
-                        let radius = egui::CornerRadius::same((button_rect.height() * 0.5).round() as u8);
+                        let radius = egui::CornerRadius::same(theme::RADIUS_ROW);
                         let painter = ui.painter();
                         let fill = if pressed { theme::ACCENT_DIM } else if hovered { theme::HOVER } else { theme::SURFACE };
                         painter.rect_filled(button_rect, radius, fill);
