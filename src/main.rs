@@ -7,7 +7,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 mod api;
 mod covers;
@@ -149,8 +149,18 @@ fn main() -> ExitCode {
 fn run() -> Result<()> {
     install_crash_logging();
     #[cfg(windows)]
+    if let Some(pid) = env::var(updater::OLD_PID_ENV)
+        .ok()
+        .and_then(|v| v.trim().parse::<u32>().ok())
+    {
+        single_instance::wait_for_process_exit(pid, Duration::from_secs(10));
+    }
+    #[cfg(windows)]
     let guard = match single_instance::acquire("Local\\trueVK-single-instance") {
-        single_instance::State::Acquired(guard) => Some(guard),
+        single_instance::State::Acquired(guard) => {
+            updater::cleanup_old_executable();
+            Some(guard)
+        }
         single_instance::State::AlreadyRunning => {
             notify_existing_instance();
             return Ok(());
@@ -184,9 +194,11 @@ fn notify_existing_instance() {
 mod single_instance {
     use std::ffi::c_void;
     use std::ptr;
+    use std::time::Duration;
 
     type Handle = *mut c_void;
     const ERROR_ALREADY_EXISTS: u32 = 183;
+    const PROCESS_SYNCHRONIZE: u32 = 0x0010_0000;
 
     #[link(name = "kernel32")]
     unsafe extern "system" {
@@ -194,6 +206,19 @@ mod single_instance {
         fn GetLastError() -> u32;
         fn SetLastError(error: u32);
         fn CloseHandle(handle: Handle) -> i32;
+        fn OpenProcess(access: u32, inherit: i32, pid: u32) -> Handle;
+        fn WaitForSingleObject(handle: Handle, millis: u32) -> u32;
+    }
+
+    pub fn wait_for_process_exit(pid: u32, timeout: Duration) {
+        let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, pid) };
+        if handle.is_null() {
+            return;
+        }
+        unsafe {
+            WaitForSingleObject(handle, timeout.as_millis().min(u32::MAX as u128) as u32);
+            CloseHandle(handle);
+        }
     }
 
     pub struct Guard(Handle);

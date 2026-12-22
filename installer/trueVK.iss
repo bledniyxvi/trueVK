@@ -36,3 +36,4 @@ Name: "{autodesktop}\trueVK"; Filename: "{app}\truevk.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\truevk.exe"; Description: "Launch trueVK"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\truevk.exe"; Flags: nowait; Check: WizardSilent

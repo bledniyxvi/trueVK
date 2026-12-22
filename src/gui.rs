@@ -59,6 +59,7 @@ const UPDATE_UP_TO_DATE_TEXT: &str = "\u{0423}\u{0441}\u{0442}\u{0430}\u{043D}\u
 const UPDATE_AVAILABLE_PREFIX: &str = "\u{0414}\u{043E}\u{0441}\u{0442}\u{0443}\u{043F}\u{043D}\u{043E} \u{043E}\u{0431}\u{043D}\u{043E}\u{0432}\u{043B}\u{0435}\u{043D}\u{0438}\u{0435} ";
 const UPDATE_PILL_PREFIX: &str = "\u{041E}\u{0431}\u{043D}\u{043E}\u{0432}\u{0438}\u{0442}\u{044C} ";
 const UPDATE_DOWNLOADING_TEXT: &str = "\u{0417}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{043A}\u{0430}...";
+const UPDATE_RELEASE_LABEL: &str = "\u{0421}\u{0442}\u{0440}\u{0430}\u{043D}\u{0438}\u{0446}\u{0430} \u{0440}\u{0435}\u{043B}\u{0438}\u{0437}\u{0430}";
 const LOGOUT_LABEL: &str = "\u{0412}\u{044B}\u{0439}\u{0442}\u{0438}";
 const FILTER_HINT: &str = "\u{041F}\u{043E}\u{0438}\u{0441}\u{043A} \u{043F}\u{043E} \u{043C}\u{043E}\u{0435}\u{0439} \u{043C}\u{0443}\u{0437}\u{044B}\u{043A}\u{0435}";
 const SEARCH_HINT: &str = "\u{041F}\u{043E}\u{0438}\u{0441}\u{043A} \u{0442}\u{0440}\u{0435}\u{043A}\u{043E}\u{0432} \u{0432} VK";
@@ -1265,6 +1266,7 @@ struct GuiAppImpl {
     update_info: Option<updater::UpdateInfo>,
     update_check_manual: bool,
     update_downloading: bool,
+    update_failed: bool,
     now_playing: Option<NowPlaying>,
     volume: f32,
     volume_before_mute: Option<f32>,
@@ -1429,6 +1431,7 @@ impl GuiAppImpl {
             update_info: None,
             update_check_manual: false,
             update_downloading: false,
+            update_failed: false,
             now_playing: None,
             volume,
             volume_before_mute: None,
@@ -1934,6 +1937,7 @@ fn set_queue_for_my_music(&mut self) {
 
     fn spawn_update_check(&mut self, manual: bool) {
         self.update_check_manual = manual;
+        self.update_failed = false;
         if manual {
             self.status = UPDATE_CHECKING_TEXT.to_string();
             self.status_expires_at = None;
@@ -1954,6 +1958,7 @@ fn set_queue_for_my_music(&mut self) {
         let Some(info) = self.update_info.clone() else { return; };
         if self.update_downloading { return; }
         self.update_downloading = true;
+        self.update_failed = false;
         self.update_check_manual = true;
         self.status = UPDATE_DOWNLOADING_TEXT.to_string();
         self.status_expires_at = None;
@@ -2840,6 +2845,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     let manual = self.update_check_manual;
                     self.update_check_manual = false;
                     self.update_downloading = false;
+                    self.update_failed = false;
                     if manual {
                         self.set_transient_status(format!("{}{}", UPDATE_AVAILABLE_PREFIX, info.version), 5);
                     }
@@ -2858,10 +2864,11 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     let manual = self.update_check_manual;
                     self.update_check_manual = false;
                     self.update_downloading = false;
-                    if manual {
-                        let safe = api::sanitize_output(&msg);
-                        crate::log_status_error(&format!("update: {safe}"));
-                        self.set_transient_status(safe, 5);
+                    let safe = api::sanitize_output(&msg);
+                    crate::log_status_error(&format!("update: {safe}"));
+                    self.update_failed = manual || self.update_info.is_some();
+                    if self.update_failed {
+                        self.set_transient_status(UPDATE_FAILED_TEXT, 5);
                     }
                 }
                 UiEvent::UpdateReadyToRestart => {
@@ -4221,7 +4228,21 @@ impl eframe::App for GuiAppImpl {
 
             let mut logout_clicked = false;
             let mut check_updates_clicked = false;
+            let mut release_page_clicked = false;
             let menu_center_x = top_rect.max.x - 20.0;
+            let mut pill_right = menu_center_x - TOP_MENU_SIZE * 0.5 - 10.0;
+            if self.update_failed {
+                let label = UPDATE_RELEASE_LABEL.to_string();
+                let pill_font = theme::semibold_font(11.0);
+                let pill_w = measure_label_width(ui, &label, pill_font) + 20.0;
+                let pill_center_x = pill_right - pill_w * 0.5;
+                let pill_rect = egui::Rect::from_center_size(
+                    egui::pos2(pill_center_x, top_rect.center().y),
+                    egui::vec2(pill_w, 22.0),
+                );
+                release_page_clicked = ghost_pill_button(ui, pill_rect, "top.release", &label);
+                pill_right -= pill_w + 8.0;
+            }
             let update_label = if self.update_downloading {
                 Some(UPDATE_DOWNLOADING_TEXT.to_string())
             } else {
@@ -4231,7 +4252,7 @@ impl eframe::App for GuiAppImpl {
             if let Some(label) = update_label {
                 let pill_font = theme::semibold_font(11.0);
                 let pill_w = measure_label_width(ui, &label, pill_font) + 20.0;
-                let pill_center_x = menu_center_x - TOP_MENU_SIZE * 0.5 - 10.0 - pill_w * 0.5;
+                let pill_center_x = pill_right - pill_w * 0.5;
                 let pill_rect = egui::Rect::from_center_size(
                     egui::pos2(pill_center_x, top_rect.center().y),
                     egui::vec2(pill_w, 22.0),
@@ -4268,6 +4289,13 @@ impl eframe::App for GuiAppImpl {
             }
             if update_clicked {
                 self.start_update_download();
+            }
+            if release_page_clicked {
+                let url = self.update_info.as_ref().map(|info| info.release_url.clone()).unwrap_or_else(|| updater::RELEASES_URL.to_string());
+                if let Err(msg) = updater::open_release_page(&url) {
+                    let safe = api::sanitize_output(&msg);
+                    crate::log_status_error(&format!("update release page: {safe}"));
+                }
             }
             if logout_clicked {
                 self.logout_to_login(None);
