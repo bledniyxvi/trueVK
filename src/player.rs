@@ -434,12 +434,12 @@ fn play_bytes(
     current_generation: Arc<AtomicU64>,
     msg_tx: &Sender<WorkerMsg>,
 ) -> Result<PlayingState> {
-    let duration_secs = decode_duration(Arc::clone(&bytes)).map(|d| d.as_secs()).or(track.duration_secs);
+    let decoder = make_decoder(Arc::clone(&bytes))?;
+    let duration_secs = decoder.total_duration().map(|d| d.as_secs()).or(track.duration_secs);
 
     let stream = open_default_sink()?;
     let player = Arc::new(Player::connect_new(stream.mixer()));
     player.set_volume(0.0);
-    let decoder = make_decoder(Arc::clone(&bytes))?;
     player.append(decoder);
     player.play();
 
@@ -679,11 +679,6 @@ fn make_decoder(bytes: Arc<Vec<u8>>) -> Result<Decoder<Cursor<SharedBytes>>> {
         .with_seekable(true)
         .build()
         .map_err(|_| anyhow!("\u{041e}\u{0448}\u{0438}\u{0431}\u{043a}\u{0430} \u{0437}\u{0430}\u{043f}\u{0440}\u{043e}\u{0441}\u{0430} (\u{0434}\u{0430}\u{043d}\u{043d}\u{044b}\u{0435})"))
-}
-
-fn decode_duration(bytes: Arc<Vec<u8>>) -> Option<Duration> {
-    let decoder = make_decoder(bytes).ok()?;
-    decoder.total_duration()
 }
 
 fn select_play_url(client: &reqwest::blocking::Client, track: &Track) -> Result<String> {
