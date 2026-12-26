@@ -1529,28 +1529,28 @@ impl GuiAppImpl {
         }
     }
     fn persist_tracks_cache(&self) {
-        let mut cache = storage::load_cache().unwrap_or_else(|| serde_json::json!({}));
-        if !cache.is_object() { cache = serde_json::json!({}); }
         let tracks: Vec<serde_json::Value> = self.tracks.iter().take(100).map(|t| serde_json::json!({
             "owner_id": t.owner_id, "id": t.id, "access_key": t.access_key,
             "artist": t.artist, "title": t.title, "duration": t.duration_secs,
             "cover_small": t.cover_small, "cover_medium": t.cover_medium,
         })).collect();
-        cache["tracks"] = serde_json::Value::Array(tracks);
-        cache["tracks_count"] = serde_json::json!(self.tracks_count);
-        storage::save_cache(&cache);
+        let tracks_count = self.tracks_count;
+        storage::update_cache(move |cache| {
+            cache["tracks"] = serde_json::Value::Array(tracks);
+            cache["tracks_count"] = serde_json::json!(tracks_count);
+        });
     }
     fn persist_playlists_cache(&self) {
-        let mut cache = storage::load_cache().unwrap_or_else(|| serde_json::json!({}));
-        if !cache.is_object() { cache = serde_json::json!({}); }
         let playlists: Vec<serde_json::Value> = self.playlists.iter().take(100).map(|p| serde_json::json!({
             "owner_id": p.owner_id, "id": p.id, "access_key": p.access_key,
             "title": p.title, "count": p.count,
             "cover_small": p.cover_small, "cover_medium": p.cover_medium,
         })).collect();
-        cache["playlists"] = serde_json::Value::Array(playlists);
-        cache["playlists_count"] = serde_json::json!(self.playlists_count);
-        storage::save_cache(&cache);
+        let playlists_count = self.playlists_count;
+        storage::update_cache(move |cache| {
+            cache["playlists"] = serde_json::Value::Array(playlists);
+            cache["playlists_count"] = serde_json::json!(playlists_count);
+        });
     }
     fn persist_window_geometry(&self, ctx: &egui::Context) {
         let geo = ctx.input(|i| {
@@ -2992,6 +2992,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 UiEvent::UpdateReadyToRestart => {
                     self.quit_requested = true;
                     self.persist_window_geometry(ctx);
+                    storage::flush();
                     let _ = self.cmd_tx.send(PlayerCmd::Shutdown);
                     self._tray_icon.take();
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -3025,6 +3026,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     } else if id == self.tray_menu_quit_id {
                         self.quit_requested = true;
                         self.persist_window_geometry(ctx);
+                        storage::flush();
                         let _ = self.cmd_tx.send(PlayerCmd::Shutdown);
                         self._tray_icon.take();
                         ctx.send_viewport_cmd(egui::ViewportCommand::Close);

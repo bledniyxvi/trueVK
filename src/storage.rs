@@ -19,6 +19,59 @@ fn set_redaction_token(token: Option<String>) {
     *guard = Some(token);
 }
 
+type SettingsUpdate = Box<dyn FnOnce(&mut Settings) + Send>;
+type CacheUpdate = Box<dyn FnOnce(&mut serde_json::Value) + Send>;
+
+enum WriteJob {
+    Settings(SettingsUpdate),
+    Cache(CacheUpdate),
+    Flush(std::sync::mpsc::Sender<()>),
+}
+
+static WRITER: OnceLock<std::sync::mpsc::Sender<WriteJob>> = OnceLock::new();
+
+fn writer() -> &'static std::sync::mpsc::Sender<WriteJob> {
+    WRITER.get_or_init(|| {
+        let (tx, rx) = std::sync::mpsc::channel::<WriteJob>();
+        std::thread::spawn(move || {
+            while let Ok(job) = rx.recv() {
+                match job {
+                    WriteJob::Settings(f) => {
+                        let mut settings = load_settings();
+                        f(&mut settings);
+                        let _ = save_settings(&settings);
+                    }
+                    WriteJob::Cache(f) => {
+                        let mut cache = load_cache().unwrap_or_else(|| serde_json::json!({}));
+                        if !cache.is_object() { cache = serde_json::json!({}); }
+                        f(&mut cache);
+                        write_cache(&cache);
+                    }
+                    WriteJob::Flush(done) => {
+                        let _ = done.send(());
+                    }
+                }
+            }
+        });
+        tx
+    })
+}
+
+fn update_settings(f: impl FnOnce(&mut Settings) + Send + 'static) {
+    let _ = writer().send(WriteJob::Settings(Box::new(f)));
+}
+
+pub fn update_cache(f: impl FnOnce(&mut serde_json::Value) + Send + 'static) {
+    let _ = writer().send(WriteJob::Cache(Box::new(f)));
+}
+
+pub fn flush() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    if writer().send(WriteJob::Flush(tx)).is_ok() {
+        let _ = rx.recv_timeout(std::time::Duration::from_secs(3));
+    }
+}
+
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub struct SavedTrack {
     pub owner_id: i64,
@@ -98,9 +151,7 @@ pub fn load_volume() -> f32 {
 
 pub fn save_volume(volume: f32) {
     let volume = volume.clamp(0.0, 1.0);
-    let mut settings = load_settings();
-    settings.volume = Some(volume);
-    let _ = save_settings(&settings);
+    update_settings(move |settings| settings.volume = Some(volume));
 }
 
 pub fn load_last_track() -> Option<SavedTrack> {
@@ -108,11 +159,11 @@ pub fn load_last_track() -> Option<SavedTrack> {
 }
 
 pub fn record_played(track: &crate::api::Track) {
-    let mut settings = load_settings();
     let saved = track_to_saved(track);
-    settings.last_track = Some(saved.clone());
-    push_recent_into(&mut settings.recent, &saved);
-    let _ = save_settings(&settings);
+    update_settings(move |settings| {
+        settings.last_track = Some(saved.clone());
+        push_recent_into(&mut settings.recent, &saved);
+    });
 }
 
 pub const RECENT_MAX: usize = 20;
@@ -162,9 +213,8 @@ pub fn load_repeat() -> String {
 }
 
 pub fn save_repeat(repeat: &str) {
-    let mut settings = load_settings();
-    settings.repeat = Some(repeat.to_string());
-    let _ = save_settings(&settings);
+    let repeat = repeat.to_string();
+    update_settings(move |settings| settings.repeat = Some(repeat));
 }
 
 pub fn load_shuffle() -> bool {
@@ -172,9 +222,7 @@ pub fn load_shuffle() -> bool {
 }
 
 pub fn save_shuffle(shuffle: bool) {
-    let mut settings = load_settings();
-    settings.shuffle = shuffle;
-    let _ = save_settings(&settings);
+    update_settings(move |settings| settings.shuffle = shuffle);
 }
 
 pub fn load_window_geometry() -> Option<(f32, f32, f32, f32)> {
@@ -183,12 +231,12 @@ pub fn load_window_geometry() -> Option<(f32, f32, f32, f32)> {
 }
 
 pub fn save_window_geometry(x: f32, y: f32, w: f32, h: f32) {
-    let mut settings = load_settings();
-    settings.window_x = Some(x);
-    settings.window_y = Some(y);
-    settings.window_w = Some(w);
-    settings.window_h = Some(h);
-    let _ = save_settings(&settings);
+    update_settings(move |settings| {
+        settings.window_x = Some(x);
+        settings.window_y = Some(y);
+        settings.window_w = Some(w);
+        settings.window_h = Some(h);
+    });
 }
 
 fn cache_path() -> Option<PathBuf> {
@@ -202,7 +250,7 @@ pub fn load_cache() -> Option<serde_json::Value> {
     serde_json::from_slice::<serde_json::Value>(&bytes).ok()
 }
 
-pub fn save_cache(value: &serde_json::Value) {
+fn write_cache(value: &serde_json::Value) {
     let Some(path) = cache_path() else { return; };
     if let Some(parent) = path.parent()
         && fs::create_dir_all(parent).is_err() {
