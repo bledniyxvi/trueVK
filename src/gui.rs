@@ -1186,7 +1186,7 @@ enum UiEvent {
     ShowWindow,
     RestoredTrackResolved { track: Track },
     RestoredTrackUnavailable(String),
-    RecentResolved { items: Vec<Track>, halt: Option<String> },
+    RecentResolved { items: Vec<Track>, unavailable: Vec<TrackId>, network_failed: bool, halt: Option<String> },
     RecentClickResolved { tid: TrackId, result: Result<Track, String> },
     MyUserId(i64),
     LoadError { source: LoadErrorSource, msg: String, auth: bool },
@@ -1248,6 +1248,7 @@ struct GuiAppImpl {
     recent_resolving: bool,
     recent_resolve_done: bool,
     recent_click_inflight: Option<TrackId>,
+    recent_unavailable: HashSet<TrackId>,
     rec_target: Option<TrackId>,
 
     queue: Vec<Track>,
@@ -1417,6 +1418,7 @@ impl GuiAppImpl {
             recent_resolving: false,
             recent_resolve_done: false,
             recent_click_inflight: None,
+            recent_unavailable: HashSet::new(),
             rec_target: None,
 
             queue: Vec::new(),
@@ -1923,7 +1925,7 @@ fn set_queue_for_my_music(&mut self) {
 
     fn request_recent_resolve(&mut self) {
         if self.recent_resolve_done || self.recent_resolving || !self.logged_in || self.token.trim().is_empty() { return; }
-        let pending: Vec<(i64, i64)> = self.recent_tracks.iter().filter(|t| t.url.is_none()).map(|t| (t.owner_id, t.id)).collect();
+        let pending: Vec<(i64, i64)> = self.recent_tracks.iter().filter(|t| t.url.is_none() && !self.recent_unavailable.contains(&TrackId::from_track(t))).map(|t| (t.owner_id, t.id)).collect();
         if pending.is_empty() {
             self.recent_resolve_done = true;
             return;
@@ -1935,6 +1937,8 @@ fn set_queue_for_my_music(&mut self) {
         let ctx = self.egui_ctx.clone();
         std::thread::spawn(move || {
             let mut items: Vec<Track> = Vec::new();
+            let mut unavailable: Vec<TrackId> = Vec::new();
+            let mut network_failed = false;
             let mut halt: Option<String> = None;
             let client = match api::build_client(&ua) {
                 Ok(c) => Some(c),
@@ -1946,17 +1950,21 @@ fn set_queue_for_my_music(&mut self) {
                     let audios = format!("{}_{}", owner_id, id);
                     let res: anyhow::Result<Vec<serde_json::Value>> = api::vk_call(&client, &token, "audio.getById", &[("audios", audios.as_str())]);
                     match res {
-                        Ok(v) => { if let Some(item) = v.first() { items.push(Track::from_value(item)); } }
+                        Ok(v) => match v.first().map(Track::from_value) {
+                            Some(t) if t.is_playable() => items.push(t),
+                            _ => unavailable.push(TrackId { owner_id: *owner_id, id: *id }),
+                        },
                         Err(e) => {
                             if is_recent_halt_error(&e) {
                                 halt = Some(RECENT_RESOLVE_HALT_TEXT.to_string());
                                 break;
                             }
+                            network_failed = true;
                         }
                     }
                 }
             }
-            let _ = tx.send(UiEvent::RecentResolved { items, halt });
+            let _ = tx.send(UiEvent::RecentResolved { items, unavailable, network_failed, halt });
             ctx.request_repaint();
         });
     }
@@ -3045,15 +3053,15 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     self.status = msg;
                     self.status_expires_at = None;
                 }
-                UiEvent::RecentResolved { items, halt } => {
+                UiEvent::RecentResolved { items, unavailable, network_failed, halt } => {
                     self.recent_resolving = false;
                     merge_resolved_recent(&mut self.recent_tracks, &items);
-                    match halt {
-                        Some(msg) => {
-                            self.status = msg;
-                            self.status_expires_at = None;
-                        }
-                        None => self.recent_resolve_done = true,
+                    self.recent_unavailable.extend(unavailable);
+                    if let Some(msg) = halt {
+                        self.status = msg;
+                        self.status_expires_at = None;
+                    } else if !network_failed {
+                        self.recent_resolve_done = true;
                     }
                 }
                 UiEvent::RecentClickResolved { tid, result } => {
