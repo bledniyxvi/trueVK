@@ -95,10 +95,6 @@ const UPDATE_FAILED_TEXT: &str = "\u{041D}\u{0435} \u{0443}\u{0434}\u{0430}\u{04
 const MEDIA_KEYS_UNAVAILABLE_TEXT: &str = "\u{041C}\u{0435}\u{0434}\u{0438}\u{0430}-\u{043A}\u{043B}\u{0430}\u{0432}\u{0438}\u{0448}\u{0438} \u{043D}\u{0435}\u{0434}\u{043E}\u{0441}\u{0442}\u{0443}\u{043F}\u{043D}\u{044B}";
 const MEDIA_KEYS_BUSY_TEXT: &str = "\u{041C}\u{0435}\u{0434}\u{0438}\u{0430}-\u{043A}\u{043B}\u{0430}\u{0432}\u{0438}\u{0448}\u{0438} \u{0437}\u{0430}\u{043D}\u{044F}\u{0442}\u{044B} \u{0434}\u{0440}\u{0443}\u{0433}\u{043E}\u{0439} \u{043F}\u{0440}\u{043E}\u{0433}\u{0440}\u{0430}\u{043C}\u{043C}\u{043E}\u{0439}";
 const TRAY_UNAVAILABLE_TEXT: &str = "\u{0417}\u{043D}\u{0430}\u{0447}\u{043E}\u{043A} \u{0432} \u{0442}\u{0440}\u{0435}\u{0435} \u{043D}\u{0435}\u{0434}\u{043E}\u{0441}\u{0442}\u{0443}\u{043F}\u{0435}\u{043D}";
-const SLEEP_OFF_LABEL: &str = "\u{0422}\u{0430}\u{0439}\u{043C}\u{0435}\u{0440}";
-const SLEEP_PREFIX: &str = "\u{041F}\u{0430}\u{0443}\u{0437}\u{0430} \u{0447}\u{0435}\u{0440}\u{0435}\u{0437} ";
-const SLEEP_TOOLTIP: &str = "\u{0422}\u{0430}\u{0439}\u{043C}\u{0435}\u{0440} \u{0441}\u{043D}\u{0430}: 15 \u{2192} 30 \u{2192} 60 \u{2192} \u{0432}\u{044B}\u{043A}\u{043B}";
-
 fn playlists_word(n: u64) -> &'static str {
     let mod10 = n % 10;
     let mod100 = n % 100;
@@ -278,14 +274,6 @@ impl Xorshift64 {
         x ^= x << 17;
         self.0 = x;
         x
-    }
-}
-
-fn sleep_next_step(remaining_min: Option<u64>) -> u64 {
-    const STEPS_MIN: [u64; 3] = [15, 30, 60];
-    match remaining_min {
-        None => STEPS_MIN[0],
-        Some(m) => STEPS_MIN.iter().copied().find(|&s| s > m).unwrap_or(0),
     }
 }
 
@@ -1243,7 +1231,6 @@ struct GuiAppImpl {
     now_playing: Option<NowPlaying>,
     volume: f32,
     volume_before_mute: Option<f32>,
-    sleep_deadline: Option<Instant>,
     seek_drag: Option<u64>,
     pending_play_track_id: Option<TrackId>,
     selected_index: Option<usize>,
@@ -1410,7 +1397,6 @@ impl GuiAppImpl {
             now_playing: None,
             volume,
             volume_before_mute: None,
-            sleep_deadline: None,
             seek_drag: None,
             pending_play_track_id: None,
             selected_index: None,
@@ -2533,39 +2519,6 @@ fn set_queue_for_my_music(&mut self) {
             }
             ctx.request_repaint();
         });
-    }
-
-    fn sleep_timer_label(&self) -> String {
-        match self.sleep_deadline {
-            None => SLEEP_OFF_LABEL.to_string(),
-            Some(dl) => {
-                let secs = dl.saturating_duration_since(Instant::now()).as_secs();
-                format!("{}{}:{:02}", SLEEP_PREFIX, secs / 60, secs % 60)
-            }
-        }
-    }
-
-    fn cycle_sleep_timer(&mut self) {
-        let remaining_min = self.sleep_deadline.map(|dl| (dl.saturating_duration_since(Instant::now()).as_secs() + 59) / 60);
-        let next = sleep_next_step(remaining_min);
-        if next == 0 {
-            self.sleep_deadline = None;
-            self.clear_status();
-        } else {
-            self.sleep_deadline = Some(Instant::now() + Duration::from_secs(next * 60));
-        }
-    }
-
-    fn tick_sleep_timer(&mut self, ctx: &egui::Context) {
-        let Some(dl) = self.sleep_deadline else { return; };
-        let now = Instant::now();
-        if now >= dl {
-            self.sleep_deadline = None;
-            let _ = self.cmd_tx.send(PlayerCmd::PauseResume);
-            ctx.request_repaint();
-        } else if !self.window_hidden && !ctx.input(|i| i.viewport().minimized.unwrap_or(false)) {
-            ctx.request_repaint_after(dl.saturating_duration_since(now).min(Duration::from_secs(1)));
-        }
     }
 
     fn toggle_mute(&mut self) {
@@ -3820,7 +3773,6 @@ impl eframe::App for GuiAppImpl {
             self.fps_logic += 1;
         }
         self.handle_events(ctx);
-        self.tick_sleep_timer(ctx);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -4104,26 +4056,6 @@ impl eframe::App for GuiAppImpl {
                 }
                 if speaker_resp.clicked() {
                     self.toggle_mute();
-                }
-
-                let sleep_label = self.sleep_timer_label();
-                let sleep_font = egui::FontId::proportional(12.0);
-                let sleep_w = measure_label_width(ui, &sleep_label, sleep_font.clone()) + 20.0;
-                let (sleep_rect, _) = ui.allocate_exact_size(egui::vec2(sleep_w, 24.0), egui::Sense::hover());
-                let sleep_resp = ui.interact(sleep_rect, ui.make_persistent_id("bottom.sleep"), egui::Sense::click())
-                    .on_hover_text(SLEEP_TOOLTIP);
-                if sleep_resp.hovered() {
-                    sleep_resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
-                }
-                ui.painter().text(
-                    sleep_rect.center(),
-                    egui::Align2::CENTER_CENTER,
-                    &sleep_label,
-                    sleep_font,
-                    if self.sleep_deadline.is_some() { theme::ACCENT } else { theme::MUTED },
-                );
-                if sleep_resp.clicked() {
-                    self.cycle_sleep_timer();
                 }
 
                 let vol_bar_rect = egui::Rect::from_center_size(
@@ -4883,16 +4815,6 @@ mod tests {
         assert_eq!(playlists_word(11), "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{043E}\u{0432}");
         assert_eq!(playlists_word(21), "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}");
         assert_eq!(playlists_word(1012), "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{043E}\u{0432}");
-    }
-
-    #[test]
-    fn sleep_steps_wrap_through_presets() {
-        assert_eq!(sleep_next_step(None), 15);
-        assert_eq!(sleep_next_step(Some(0)), 15);
-        assert_eq!(sleep_next_step(Some(15)), 30);
-        assert_eq!(sleep_next_step(Some(30)), 60);
-        assert_eq!(sleep_next_step(Some(60)), 0);
-        assert_eq!(sleep_next_step(Some(59)), 60);
     }
 
     #[test]
