@@ -68,6 +68,7 @@ const TAB_MY_MUSIC_LABEL: &str = "\u{041C}\u{043E}\u{044F} \u{043C}\u{0443}\u{04
 const TAB_PLAYLISTS_LABEL: &str = "\u{041F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{044B}";
 const TAB_SEARCH_LABEL: &str = "\u{041F}\u{043E}\u{0438}\u{0441}\u{043A}";
 const TAB_RECOMMENDATIONS_LABEL: &str = "\u{0420}\u{0435}\u{043A}\u{043E}\u{043C}\u{0435}\u{043D}\u{0434}\u{0430}\u{0446}\u{0438}\u{0438}";
+const TAB_RECENT_LABEL: &str = "\u{041D}\u{0435}\u{0434}\u{0430}\u{0432}\u{043D}\u{0438}\u{0435}";
 const BACK_LABEL: &str = "\u{041D}\u{0430}\u{0437}\u{0430}\u{0434}";
 const FIND_LABEL: &str = "\u{041D}\u{0430}\u{0439}\u{0442}\u{0438}";
 const REFRESH_LABEL: &str = "\u{041E}\u{0431}\u{043D}\u{043E}\u{0432}\u{0438}\u{0442}\u{044C}";
@@ -185,6 +186,7 @@ const EMPTY_PLAYLISTS_SUB: &str = "\u{0441}\u{0442}\u{0440}\u{0430}\u{043D}\u{04
 const EMPTY_PLAYLIST_TRACKS_MAIN: &str = "\u{0432} \u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{0435} \u{043F}\u{0443}\u{0441}\u{0442}\u{043E}";
 const EMPTY_PLAYLIST_TRACKS_SUB: &str = "\u{0434}\u{043E}\u{0431}\u{0430}\u{0432}\u{044C}\u{0442}\u{0435} \u{0442}\u{0440}\u{0435}\u{043A}\u{0438} \u{0438}\u{0437} \u{043F}\u{043E}\u{0438}\u{0441}\u{043A}\u{0430} \u{0438}\u{043B}\u{0438} \u{0440}\u{0435}\u{043A}\u{043E}\u{043C}\u{0435}\u{043D}\u{0434}\u{0430}\u{0446}\u{0438}\u{0439}";
 const EMPTY_REC_NO_MORE_MAIN: &str = "\u{0431}\u{043E}\u{043B}\u{044C}\u{0448}\u{0435} \u{043D}\u{0435}\u{0442}. \u{0432}\u{043E}\u{043E}\u{0431}\u{0449}\u{0435}.";
+const EMPTY_RECENT_MAIN: &str = "\u{041F}\u{043E}\u{043A}\u{0430} \u{043F}\u{0443}\u{0441}\u{0442}\u{043E}.";
 const EMPTY_REC_NO_MORE_SUB: &str = "\u{043D}\u{0430}\u{0436}\u{043C}\u{0438} \u{00AB}\u{041E}\u{0431}\u{043D}\u{043E}\u{0432}\u{0438}\u{0442}\u{044C}\u{00BB}, \u{0432}\u{0434}\u{0440}\u{0443}\u{0433} \u{043F}\u{043E}\u{0432}\u{0435}\u{0437}\u{0451}\u{0442}";
 const TOP_BAR_H: f32 = 48.0;
 const TOP_TAB_GAP: f32 = 8.0;
@@ -216,6 +218,7 @@ enum Tab {
     Playlists,
     Search,
     Recommendations,
+    Recent,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -224,6 +227,11 @@ enum QueueSource {
     Playlist,
     Search,
     Recommendations,
+    Recent,
+}
+
+fn selection_after_switch(from: Tab, to: Tab, selected: Option<usize>) -> Option<usize> {
+    if from == to { selected } else { None }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
@@ -1240,7 +1248,7 @@ struct GuiAppImpl {
     add_states: std::collections::HashMap<TrackId, AddState>,
     delete_states: std::collections::HashMap<TrackId, DeleteState>,
     fps_enabled: bool,
-    tab_widths: Option<[f32; 4]>,
+    tab_widths: Option<[f32; 5]>,
     fps_passes: u64,
     fps_frames: u64,
     fps_logic: u64,
@@ -1887,6 +1895,13 @@ fn set_queue_for_my_music(&mut self) {
         self.queue_search_query = None;
     }
 
+    fn set_queue_for_recent(&mut self) {
+        self.queue = self.recent_tracks.clone();
+        self.queue_source = QueueSource::Recent;
+        self.queue_playlist = None;
+        self.queue_search_query = None;
+    }
+
     fn set_now_playing_loading(&mut self, artist: &str, title: &str, duration_secs: Option<u64>, tid: TrackId) {
         self.now_playing = Some(NowPlaying {
             artist: artist.to_string(),
@@ -1944,6 +1959,7 @@ fn set_queue_for_my_music(&mut self) {
             QueueSource::Playlist => self.playlist_tracks.clone(),
             QueueSource::Search => self.search_tracks.clone(),
             QueueSource::Recommendations => self.rec_tracks.clone(),
+            QueueSource::Recent => self.recent_tracks.clone(),
         };
         let Some(track) = tracks.get(index).cloned() else { return; };
         if !track.is_playable() { return; }
@@ -1963,6 +1979,7 @@ fn set_queue_for_my_music(&mut self) {
             QueueSource::Playlist => self.set_queue_for_playlist(),
             QueueSource::Search => self.set_queue_for_search(),
             QueueSource::Recommendations => self.set_queue_for_recommendations(),
+            QueueSource::Recent => self.set_queue_for_recent(),
         }
         self.selected_index = Some(index);
         self.rec_empty_retries = 0;
@@ -2226,6 +2243,13 @@ fn set_queue_for_my_music(&mut self) {
                 })?;
                 Some((QueueSource::Recommendations, idx))
             }
+            Tab::Recent => {
+                let idx = self.selected_index.or_else(|| {
+                    let is_current = self.queue_source == QueueSource::Recent;
+                    if is_current { self.now_playing.as_ref().and_then(|np| np.track_id).and_then(|tid| self.recent_tracks.iter().position(|t| TrackId::from_track(t) == tid)) } else { None }
+                })?;
+                Some((QueueSource::Recent, idx))
+            }
         }
     }
 
@@ -2346,6 +2370,7 @@ fn set_queue_for_my_music(&mut self) {
             }
             Tab::Search => hit(&self.search_tracks),
             Tab::Recommendations => hit(&self.rec_tracks),
+            Tab::Recent => hit(&self.recent_tracks),
         };
         if let Some(i) = idx {
             self.pending_jump = None;
@@ -2357,6 +2382,7 @@ fn set_queue_for_my_music(&mut self) {
             Tab::Playlists => self.loading_playlist_tracks || self.playlist_tracks_count.is_none(),
             Tab::Search => self.loading_search,
             Tab::Recommendations => self.rec_loading,
+            Tab::Recent => false,
         };
         if !still_loading { self.pending_jump = None; }
     }
@@ -2378,6 +2404,7 @@ fn set_queue_for_my_music(&mut self) {
             }
             Tab::Search => hit(&self.search_tracks),
             Tab::Recommendations => hit(&self.rec_tracks),
+            Tab::Recent => hit(&self.recent_tracks),
         };
         if let Some(i) = visible {
             self.scroll_to_track_idx = Some(i);
@@ -2415,6 +2442,10 @@ fn set_queue_for_my_music(&mut self) {
             QueueSource::Recommendations => {
                 self.active_tab = Tab::Recommendations;
                 if let Some(i) = hit(&self.rec_tracks) { self.scroll_to_track_idx = Some(i); }
+            }
+            QueueSource::Recent => {
+                self.active_tab = Tab::Recent;
+                if let Some(i) = hit(&self.recent_tracks) { self.scroll_to_track_idx = Some(i); }
             }
         }
     }
@@ -3337,6 +3368,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             QueueSource::Playlist => self.playlist_tracks.get(i),
             QueueSource::Search => self.search_tracks.get(i),
             QueueSource::Recommendations => self.rec_tracks.get(i),
+            QueueSource::Recent => self.recent_tracks.get(i),
         }
     }
 
@@ -3538,7 +3570,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
     fn render_track_action(&mut self, ui: &mut egui::Ui, source: QueueSource, i: usize, tid: &TrackId, row_resp: &egui::Response, visible: bool) -> bool {
         match source {
             QueueSource::MyMusic => self.render_delete_action(ui, i, tid, row_resp, visible),
-            QueueSource::Playlist | QueueSource::Search | QueueSource::Recommendations => self.render_add_action(ui, source, i, tid, visible),
+            QueueSource::Playlist | QueueSource::Search | QueueSource::Recommendations | QueueSource::Recent => self.render_add_action(ui, source, i, tid, visible),
         }
     }
 
@@ -4215,14 +4247,16 @@ impl eframe::App for GuiAppImpl {
                 TAB_PLAYLISTS_LABEL,
                 TAB_SEARCH_LABEL,
                 TAB_RECOMMENDATIONS_LABEL,
+                TAB_RECENT_LABEL,
             ];
-            let tabs = [Tab::MyMusic, Tab::Playlists, Tab::Search, Tab::Recommendations];
+            let tabs = [Tab::MyMusic, Tab::Playlists, Tab::Search, Tab::Recommendations, Tab::Recent];
             let tab_widths = *self.tab_widths.get_or_insert_with(|| {
                 std::array::from_fn(|i| measure_label_width(ui, labels[i], tab_font.clone()) + 22.0)
             });
             for ((label, tab), w) in labels.iter().zip(tabs.iter()).zip(tab_widths) {
                 let rect = egui::Rect::from_min_size(egui::pos2(tab_x, tab_y), egui::vec2(w, tab_h));
                 if text_tab(ui, rect, label, label, tab_font.clone(), self.active_tab == *tab) {
+                    self.selected_index = selection_after_switch(self.active_tab, *tab, self.selected_index);
                     self.active_tab = *tab;
                 }
                 tab_x += w + TOP_TAB_GAP;
@@ -4741,6 +4775,23 @@ impl eframe::App for GuiAppImpl {
                         self.status_line(ui, LOADING_MORE_TEXT, false);
                     }
                 }
+                Tab::Recent => {
+                    let playing_tid = self.now_playing.as_ref().and_then(|np| np.track_id);
+                    let list_rect = ui.available_rect_before_wrap();
+                    if self.recent_tracks.is_empty() {
+                        draw_empty_state(ui, list_rect, EMPTY_RECENT_MAIN, None);
+                    } else {
+                        let total = self.recent_tracks.len();
+                        let scroll = self.track_list_scroll(ui, row_h);
+                        scroll.show_rows(ui, row_h, total, |ui, range| {
+                            let width = ui.available_width();
+                            for i in range {
+                                let playing_here = playing_tid == self.recent_tracks.get(i).map(TrackId::from_track);
+                                self.render_track_row(ui, i, width, row_h, QueueSource::Recent, playing_here);
+                            }
+                        });
+                    }
+                }
             }
         });
     }
@@ -4749,6 +4800,12 @@ impl eframe::App for GuiAppImpl {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tab_switch_resets_selection_only_on_change() {
+        assert_eq!(selection_after_switch(Tab::MyMusic, Tab::Recent, Some(3)), None);
+        assert_eq!(selection_after_switch(Tab::Recent, Tab::Recent, Some(3)), Some(3));
+    }
 
     fn tid(id: i64) -> TrackId {
         TrackId { owner_id: 1, id }
