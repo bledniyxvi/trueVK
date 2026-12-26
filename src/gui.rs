@@ -234,6 +234,10 @@ fn selection_after_switch(from: Tab, to: Tab, selected: Option<usize>) -> Option
     if from == to { selected } else { None }
 }
 
+fn should_toggle_mute(m_pressed: bool, wants_keyboard: bool) -> bool {
+    m_pressed && !wants_keyboard
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 struct TrackId {
     owner_id: i64,
@@ -2608,22 +2612,24 @@ fn set_queue_for_my_music(&mut self) {
     }
 
     fn handle_keyboard(&mut self, ctx: &egui::Context) {
-        if ctx.egui_wants_keyboard_input() {
+        let wants_keyboard = ctx.egui_wants_keyboard_input();
+        if wants_keyboard {
             return;
         }
         let mut play_selected = false;
         let mut pause_resume = false;
         let mut seek_delta = None;
-        let mut mute_toggle = false;
+        let mut m_pressed = false;
         let mut escape = false;
         ctx.input_mut(|i| {
             if i.consume_key(egui::Modifiers::NONE, egui::Key::Enter) { play_selected = true; }
             if i.consume_key(egui::Modifiers::NONE, egui::Key::Space) { pause_resume = true; }
             if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowRight) { seek_delta = Some(5); }
             if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowLeft) { seek_delta = Some(-5); }
-            if i.consume_key(egui::Modifiers::NONE, egui::Key::M) { mute_toggle = true; }
+            m_pressed = i.key_pressed(egui::Key::M) && i.modifiers == egui::Modifiers::NONE;
             if i.consume_key(egui::Modifiers::NONE, egui::Key::Escape) { escape = true; }
         });
+        let mute_toggle = should_toggle_mute(m_pressed, wants_keyboard);
         if play_selected
             && let Some((src, idx)) = self.selected_or_playing_for_current_list() {
                 self.play_from_list(src, idx);
@@ -4805,6 +4811,13 @@ mod tests {
     fn tab_switch_resets_selection_only_on_change() {
         assert_eq!(selection_after_switch(Tab::MyMusic, Tab::Recent, Some(3)), None);
         assert_eq!(selection_after_switch(Tab::Recent, Tab::Recent, Some(3)), Some(3));
+    }
+
+    #[test]
+    fn mute_key_ignored_while_typing() {
+        assert!(should_toggle_mute(true, false));
+        assert!(!should_toggle_mute(true, true));
+        assert!(!should_toggle_mute(false, false));
     }
 
     fn tid(id: i64) -> TrackId {
