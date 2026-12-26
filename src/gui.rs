@@ -2492,6 +2492,21 @@ fn set_queue_for_my_music(&mut self) {
         });
     }
 
+    fn toggle_mute(&mut self) {
+        if self.volume <= 0.0 {
+            if let Some(previous) = self.volume_before_mute.take().filter(|&v| v > 0.0) {
+                self.volume = previous.clamp(0.0, 1.0);
+            } else {
+                self.volume = 0.5;
+                storage::save_volume(self.volume);
+            }
+        } else {
+            self.volume_before_mute = Some(self.volume.clamp(0.0, 1.0)).filter(|&v| v > 0.0);
+            self.volume = 0.0;
+        }
+        let _ = self.cmd_tx.send(PlayerCmd::SetVolume(self.volume));
+    }
+
     fn toggle_play_pause(&mut self) {
         if self.now_playing.is_some() {
             let _ = self.cmd_tx.send(PlayerCmd::PauseResume);
@@ -2527,11 +2542,15 @@ fn set_queue_for_my_music(&mut self) {
         let mut play_selected = false;
         let mut pause_resume = false;
         let mut seek_delta = None;
+        let mut mute_toggle = false;
+        let mut escape = false;
         ctx.input_mut(|i| {
             if i.consume_key(egui::Modifiers::NONE, egui::Key::Enter) { play_selected = true; }
             if i.consume_key(egui::Modifiers::NONE, egui::Key::Space) { pause_resume = true; }
             if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowRight) { seek_delta = Some(5); }
             if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowLeft) { seek_delta = Some(-5); }
+            if i.consume_key(egui::Modifiers::NONE, egui::Key::M) { mute_toggle = true; }
+            if i.consume_key(egui::Modifiers::NONE, egui::Key::Escape) { escape = true; }
         });
         if play_selected
             && let Some((src, idx)) = self.selected_or_playing_for_current_list() {
@@ -2539,6 +2558,13 @@ fn set_queue_for_my_music(&mut self) {
             }
         if pause_resume {
             self.toggle_play_pause();
+        }
+        if mute_toggle {
+            self.toggle_mute();
+        }
+        if escape && self.selected_playlist.is_some() {
+            self.selected_playlist = None;
+            self.selected_index = None;
         }
         if let Some(delta) = seek_delta {
             let target = self.now_playing.as_ref().and_then(|np| {
@@ -3997,22 +4023,7 @@ impl eframe::App for GuiAppImpl {
                     speaker_resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
                 }
                 if speaker_resp.clicked() {
-                    let mut save_fallback = false;
-                    if muted {
-                        if let Some(previous) = self.volume_before_mute.take().filter(|&v| v > 0.0) {
-                            self.volume = previous.clamp(0.0, 1.0);
-                        } else {
-                            self.volume = 0.5;
-                            save_fallback = true;
-                        }
-                    } else {
-                        self.volume_before_mute = Some(self.volume.clamp(0.0, 1.0)).filter(|&v| v > 0.0);
-                        self.volume = 0.0;
-                    }
-                    let _ = self.cmd_tx.send(PlayerCmd::SetVolume(self.volume));
-                    if save_fallback {
-                        storage::save_volume(self.volume);
-                    }
+                    self.toggle_mute();
                 }
 
                 let vol_bar_rect = egui::Rect::from_center_size(
