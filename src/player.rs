@@ -357,13 +357,16 @@ fn worker_loop(
                     download_task = Some(DownloadTask { generation, cancel: Arc::clone(&cancel) });
                     let client2 = client.clone();
                     let tx = msg_tx.clone();
+                    let gen_check = Arc::clone(&current_generation);
                     thread::spawn(move || {
+                        let stale = || cancel.load(Ordering::Relaxed) || gen_check.load(Ordering::Relaxed) != generation;
                         let result = (|| -> Result<Arc<Vec<u8>>> {
+                            if stale() { return Err(anyhow!("")); }
                             let url = select_play_url(&client2, &track)?;
                             let bytes = download_track_bytes_cancellable(&client2, &url, Some(&cancel))?;
                             Ok(Arc::new(bytes))
                         })();
-                        if cancel.load(Ordering::Relaxed) {
+                        if stale() {
                             return;
                         }
                         let result = result.map_err(|e| sanitize_output(&format!("{e:#}")));
@@ -820,9 +823,16 @@ fn download_once(
     }
     let mut buf: Vec<u8> = Vec::with_capacity(len as usize);
     let mut chunk = [0u8; 64 * 1024];
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
     loop {
         if cancelled(cancel) {
             return Err(cancelled_fail());
+        }
+        if std::time::Instant::now() >= deadline {
+            return Err(DownloadFail {
+                retryable: true,
+                msg: "\u{041e}\u{0448}\u{0438}\u{0431}\u{043a}\u{0430} \u{0437}\u{0430}\u{043f}\u{0440}\u{043e}\u{0441}\u{0430} (\u{0442}\u{0430}\u{0439}\u{043c}\u{0430}\u{0443}\u{0442})".to_string(),
+            });
         }
         let n = resp.read(&mut chunk).map_err(|_| DownloadFail {
             retryable: true,

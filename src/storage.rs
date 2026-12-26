@@ -162,8 +162,15 @@ pub fn save_cache(value: &serde_json::Value) {
         && fs::create_dir_all(parent).is_err() {
             return;
         }
-    if let Ok(data) = serde_json::to_vec(value) {
-        let _ = fs::write(path, data);
+    let Ok(data) = serde_json::to_vec(value) else { return; };
+    let tmp = path.with_extension("json.tmp");
+    if fs::write(&tmp, data).is_err() {
+        let _ = fs::remove_file(&tmp);
+        return;
+    }
+    if fs::rename(&tmp, &path).is_err() {
+        let _ = fs::remove_file(&tmp);
+        let _ = fs::write(&path, serde_json::to_vec(value).unwrap_or_default());
     }
 }
 
