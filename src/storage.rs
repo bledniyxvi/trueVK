@@ -107,9 +107,9 @@ pub fn load_last_track() -> Option<SavedTrack> {
     load_settings().last_track
 }
 
-pub fn save_last_track(track: &SavedTrack) {
+pub fn save_last_track(track: &crate::api::Track) {
     let mut settings = load_settings();
-    settings.last_track = Some(track.clone());
+    settings.last_track = Some(track_to_saved(track));
     let _ = save_settings(&settings);
 }
 
@@ -119,14 +119,48 @@ pub fn load_recent() -> Vec<SavedTrack> {
     load_settings().recent
 }
 
-pub fn push_recent(track: &SavedTrack) -> Vec<SavedTrack> {
+fn push_recent_into(recent: &mut Vec<SavedTrack>, track: &SavedTrack) {
+    recent.retain(|t| t.owner_id != track.owner_id || t.audio_id != track.audio_id);
+    recent.insert(0, track.clone());
+    recent.truncate(RECENT_MAX);
+}
+
+pub fn push_recent(track: &crate::api::Track) -> Vec<crate::api::Track> {
     let mut settings = load_settings();
-    settings.recent.retain(|t| t.owner_id != track.owner_id || t.audio_id != track.audio_id);
-    settings.recent.insert(0, track.clone());
-    settings.recent.truncate(RECENT_MAX);
-    let snapshot = settings.recent.clone();
+    push_recent_into(&mut settings.recent, &track_to_saved(track));
+    let snapshot = saved_tracks_to_tracks(&settings.recent);
     let _ = save_settings(&settings);
     snapshot
+}
+
+pub fn saved_to_track(t: &SavedTrack) -> crate::api::Track {
+    crate::api::Track {
+        artist: t.artist.clone(),
+        title: t.title.clone(),
+        duration_secs: t.duration,
+        url: None,
+        owner_id: t.owner_id,
+        id: t.audio_id,
+        access_key: t.access_key.clone(),
+        audio_streams: None,
+        cover_small: None,
+        cover_medium: None,
+    }
+}
+
+pub fn saved_tracks_to_tracks(tracks: &[SavedTrack]) -> Vec<crate::api::Track> {
+    tracks.iter().map(saved_to_track).collect()
+}
+
+pub fn track_to_saved(t: &crate::api::Track) -> SavedTrack {
+    SavedTrack {
+        owner_id: t.owner_id,
+        audio_id: t.id,
+        access_key: t.access_key.clone(),
+        artist: t.artist.clone(),
+        title: t.title.clone(),
+        duration: t.duration_secs,
+    }
 }
 
 pub fn load_repeat() -> String {
@@ -321,5 +355,36 @@ mod tests {
         assert!(!path.exists());
         assert!(path.with_extension("json.bak").exists());
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn push_recent_caps_at_20_without_duplicates() {
+        let mut recent: Vec<SavedTrack> = Vec::new();
+        for i in 0..25 {
+            let t = SavedTrack {
+                owner_id: 1,
+                audio_id: i,
+                access_key: None,
+                artist: "A".to_string(),
+                title: format!("T{i}"),
+                duration: Some(100),
+            };
+            push_recent_into(&mut recent, &t);
+        }
+        assert_eq!(recent.len(), RECENT_MAX);
+        assert_eq!(recent[0].audio_id, 24);
+        assert_eq!(recent[19].audio_id, 5);
+        let dup = SavedTrack {
+            owner_id: 1,
+            audio_id: 10,
+            access_key: None,
+            artist: "A".to_string(),
+            title: "T10".to_string(),
+            duration: Some(100),
+        };
+        push_recent_into(&mut recent, &dup);
+        assert_eq!(recent.len(), RECENT_MAX);
+        assert_eq!(recent[0].audio_id, 10);
+        assert_eq!(recent.iter().filter(|t| t.audio_id == 10).count(), 1);
     }
 }

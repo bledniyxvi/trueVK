@@ -1253,7 +1253,7 @@ struct GuiAppImpl {
     hotkey_status: String,
     restored_track: Option<Track>,
     restored_track_pending: bool,
-    recent: Vec<storage::SavedTrack>,
+    recent_tracks: Vec<Track>,
     _tray_icon: Option<TrayIcon>,
     tray_menu_show_id: String,
     tray_menu_playpause_id: String,
@@ -1431,7 +1431,7 @@ impl GuiAppImpl {
                 cover_medium: None,
             }),
             restored_track_pending: false,
-            recent: storage::load_recent(),
+            recent_tracks: storage::saved_tracks_to_tracks(&storage::load_recent()),
             _tray_icon: None,
             tray_menu_show_id: String::new(),
             tray_menu_playpause_id: String::new(),
@@ -2465,16 +2465,8 @@ fn set_queue_for_my_music(&mut self) {
     }
 
     fn save_last_played_track(&mut self, track: &Track) {
-        let st = storage::SavedTrack {
-            owner_id: track.owner_id,
-            audio_id: track.id,
-            access_key: track.access_key.clone(),
-            artist: track.artist.clone(),
-            title: track.title.clone(),
-            duration: track.duration_secs,
-        };
-        storage::save_last_track(&st);
-        self.recent = storage::push_recent(&st);
+        storage::save_last_track(track);
+        self.recent_tracks = storage::push_recent(track);
     }
 
     fn resolve_restored_track(&mut self) {
