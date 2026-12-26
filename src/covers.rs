@@ -136,6 +136,9 @@ impl CoverCache {
         let previous = self.slots.insert(url.to_string(), CoverSlot::Failed);
         if matches!(previous, Some(CoverSlot::Ready(_, _))) {
             self.ready_count = self.ready_count.saturating_sub(1);
+            if let Some(pos) = self.order.iter().position(|item| item == url) {
+                self.order.remove(pos);
+            }
         }
     }
 

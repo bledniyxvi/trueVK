@@ -2,6 +2,7 @@
 pub const API_HOST: &str = "https://api.vk.ru/method/";
 pub const REQUEST_TIMEOUT_SECS: u64 = 20;
 pub const PLAY_MAX_BYTES: usize = 40 * 1024 * 1024;
+pub const MAX_RESPONSE_BYTES: u64 = 16 * 1024 * 1024;
 pub const DEFAULT_ANDROID_UA: &str = "VKAndroidApp/8.154-99999 (Android 12; SDK 32; arm64-v8a; Pixel 6; ru; 2960x1440)";
 // Authorize URL from HromasDev/vkord (Tauri VK player), verified for this project.
 pub const AUTH_URL: &str = "https://oauth.vk.com/authorize?client_id=6287487&scope=1073737727&redirect_uri=https://oauth.vk.com/blank.html&display=page&response_type=token";
@@ -150,11 +151,19 @@ fn flat_url(item: &Value, key: &str) -> Option<String> {
 }
 
 pub fn build_client(user_agent: &str) -> Result<reqwest::blocking::Client> {
-    reqwest::blocking::Client::builder()
+    static CLIENT: std::sync::Mutex<Option<(String, reqwest::blocking::Client)>> = std::sync::Mutex::new(None);
+    let mut guard = CLIENT.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((ua, client)) = guard.as_ref()
+        && ua == user_agent {
+            return Ok(client.clone());
+        }
+    let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
         .user_agent(user_agent)
         .build()
-        .context("\u{041d}\u{0435} \u{0443}\u{0434}\u{0430}\u{043b}\u{043e}\u{0441}\u{044c} \u{0441}\u{043e}\u{0437}\u{0434}\u{0430}\u{0442}\u{044c} HTTP-\u{043a}\u{043b}\u{0438}\u{0435}\u{043d}\u{0442}")
+        .context("\u{041d}\u{0435} \u{0443}\u{0434}\u{0430}\u{043b}\u{043e}\u{0441}\u{044c} \u{0441}\u{043e}\u{0437}\u{0434}\u{0430}\u{0442}\u{044c} HTTP-\u{043a}\u{043b}\u{0438}\u{0435}\u{043d}\u{0442}")?;
+    *guard = Some((user_agent.to_string(), client.clone()));
+    Ok(client)
 }
 
 pub fn vk_call<T: for<'de> Deserialize<'de>>(
@@ -172,13 +181,17 @@ pub fn vk_call<T: for<'de> Deserialize<'de>>(
     let response = send_with_retry(|| client.get(url.clone()))
         .with_context(|| format!("\u{041e}\u{0448}\u{0438}\u{0431}\u{043a}\u{0430} \u{0437}\u{0430}\u{043f}\u{0440}\u{043e}\u{0441}\u{0430}: {method}"))?;
     let status = response.status();
+    if !status.is_success() {
+        let code = status.as_u16();
+        return Err(anyhow!("\u{041e}\u{0448}\u{0438}\u{0431}\u{043a}\u{0430} \u{0437}\u{0430}\u{043f}\u{0440}\u{043e}\u{0441}\u{0430} (\u{043a}\u{043e}\u{0434} {code})"));
+    }
+    if response.content_length().map(|len| len > MAX_RESPONSE_BYTES).unwrap_or(false) {
+        return Err(anyhow!("\u{041e}\u{0448}\u{0438}\u{0431}\u{043a}\u{0430} \u{0437}\u{0430}\u{043f}\u{0440}\u{043e}\u{0441}\u{0430} (\u{0434}\u{0430}\u{043d}\u{043d}\u{044b}\u{0435})"));
+    }
     let body: Value = response
         .json()
         .map_err(map_reqwest_error)
         .with_context(|| format!("\u{041d}\u{0435} \u{0443}\u{0434}\u{0430}\u{043b}\u{043e}\u{0441}\u{044c} \u{0440}\u{0430}\u{0437}\u{043e}\u{0431}\u{0440}\u{0430}\u{0442}\u{044c} JSON: {method}"))?;
-    if !status.is_success() {
-        return Err(anyhow!("\u{041e}\u{0448}\u{0438}\u{0431}\u{043a}\u{0430} \u{0437}\u{0430}\u{043f}\u{0440}\u{043e}\u{0441}\u{0430} (\u{043a}\u{043e}\u{0434} {})", status.as_u16()));
-    }
     let parsed: VkResponse<T> = serde_json::from_value(body)
         .with_context(|| format!("\u{041d}\u{0435} \u{0443}\u{0434}\u{0430}\u{043b}\u{043e}\u{0441}\u{044c} \u{043f}\u{0440}\u{043e}\u{0447}\u{0438}\u{0442}\u{0430}\u{0442}\u{044c} \u{043e}\u{0442}\u{0432}\u{0435}\u{0442}: {method}"))?;
     if let Some(err) = parsed.error {
