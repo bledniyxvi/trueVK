@@ -151,11 +151,19 @@ fn flat_url(item: &Value, key: &str) -> Option<String> {
 }
 
 pub fn build_client(user_agent: &str) -> Result<reqwest::blocking::Client> {
-    reqwest::blocking::Client::builder()
+    static CLIENT: std::sync::Mutex<Option<(String, reqwest::blocking::Client)>> = std::sync::Mutex::new(None);
+    let mut guard = CLIENT.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((ua, client)) = guard.as_ref()
+        && ua == user_agent {
+            return Ok(client.clone());
+        }
+    let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
         .user_agent(user_agent)
         .build()
-        .context("\u{041d}\u{0435} \u{0443}\u{0434}\u{0430}\u{043b}\u{043e}\u{0441}\u{044c} \u{0441}\u{043e}\u{0437}\u{0434}\u{0430}\u{0442}\u{044c} HTTP-\u{043a}\u{043b}\u{0438}\u{0435}\u{043d}\u{0442}")
+        .context("\u{041d}\u{0435} \u{0443}\u{0434}\u{0430}\u{043b}\u{043e}\u{0441}\u{044c} \u{0441}\u{043e}\u{0437}\u{0434}\u{0430}\u{0442}\u{044c} HTTP-\u{043a}\u{043b}\u{0438}\u{0435}\u{043d}\u{0442}")?;
+    *guard = Some((user_agent.to_string(), client.clone()));
+    Ok(client)
 }
 
 pub fn vk_call<T: for<'de> Deserialize<'de>>(
