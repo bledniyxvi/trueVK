@@ -34,27 +34,68 @@ fn writer() -> &'static std::sync::mpsc::Sender<WriteJob> {
     WRITER.get_or_init(|| {
         let (tx, rx) = std::sync::mpsc::channel::<WriteJob>();
         std::thread::spawn(move || {
-            while let Ok(job) = rx.recv() {
-                match job {
-                    WriteJob::Settings(f) => {
-                        let mut settings = load_settings();
-                        f(&mut settings);
-                        let _ = save_settings(&settings);
-                    }
-                    WriteJob::Cache(f) => {
-                        let mut cache = load_cache().unwrap_or_else(|| serde_json::json!({}));
-                        if !cache.is_object() { cache = serde_json::json!({}); }
-                        f(&mut cache);
-                        write_cache(&cache);
-                    }
-                    WriteJob::Flush(done) => {
-                        let _ = done.send(());
-                    }
+            while let Ok(first) = rx.recv() {
+                let mut batch = vec![first];
+                while let Ok(job) = rx.try_recv() {
+                    batch.push(job);
                 }
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    let sp = settings_path();
+                    let cp = cache_path();
+                    process_write_batch(batch, sp.as_deref(), cp.as_deref());
+                }));
             }
         });
         tx
     })
+}
+
+fn process_write_batch(batch: Vec<WriteJob>, settings_file: Option<&Path>, cache_file: Option<&Path>) {
+    let mut settings: Option<Settings> = None;
+    let mut cache: Option<serde_json::Value> = None;
+    for job in batch {
+        match job {
+            WriteJob::Settings(f) => {
+                if let Some(path) = settings_file {
+                    let s = settings.get_or_insert_with(|| load_settings_from(path));
+                    f(s);
+                }
+            }
+            WriteJob::Cache(f) => {
+                if let Some(path) = cache_file {
+                    let c = cache.get_or_insert_with(|| read_cache_from(path));
+                    if !c.is_object() { *c = serde_json::json!({}); }
+                    f(c);
+                }
+            }
+            WriteJob::Flush(done) => {
+                commit_pending(&mut settings, &mut cache, settings_file, cache_file);
+                let _ = done.send(());
+            }
+        }
+    }
+    commit_pending(&mut settings, &mut cache, settings_file, cache_file);
+}
+
+fn commit_pending(
+    settings: &mut Option<Settings>,
+    cache: &mut Option<serde_json::Value>,
+    settings_file: Option<&Path>,
+    cache_file: Option<&Path>,
+) {
+    if let (Some(s), Some(path)) = (settings.take(), settings_file) {
+        let _ = save_settings_to(path, &s);
+    }
+    if let (Some(c), Some(path)) = (cache.take(), cache_file) {
+        write_cache_to(path, &c);
+    }
+}
+
+fn read_cache_from(path: &Path) -> serde_json::Value {
+    fs::read(path)
+        .ok()
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+        .unwrap_or_else(|| serde_json::json!({}))
 }
 
 fn update_settings(f: impl FnOnce(&mut Settings) + Send + 'static) {
@@ -250,8 +291,7 @@ pub fn load_cache() -> Option<serde_json::Value> {
     serde_json::from_slice::<serde_json::Value>(&bytes).ok()
 }
 
-fn write_cache(value: &serde_json::Value) {
-    let Some(path) = cache_path() else { return; };
+fn write_cache_to(path: &Path, value: &serde_json::Value) {
     if let Some(parent) = path.parent()
         && fs::create_dir_all(parent).is_err() {
             return;
@@ -262,9 +302,9 @@ fn write_cache(value: &serde_json::Value) {
         let _ = fs::remove_file(&tmp);
         return;
     }
-    if fs::rename(&tmp, &path).is_err() {
+    if fs::rename(&tmp, path).is_err() {
         let _ = fs::remove_file(&tmp);
-        let _ = fs::write(&path, serde_json::to_vec(value).unwrap_or_default());
+        let _ = fs::write(path, serde_json::to_vec(value).unwrap_or_default());
     }
 }
 
@@ -311,11 +351,6 @@ fn load_settings_from(path: &Path) -> Settings {
             Settings::default()
         }
     }
-}
-
-fn save_settings(settings: &Settings) -> Result<()> {
-    let Some(path) = settings_path() else { return Ok(()); };
-    save_settings_to(&path, settings)
 }
 
 fn save_settings_to(path: &Path, settings: &Settings) -> Result<()> {
@@ -396,6 +431,33 @@ mod tests {
         assert!(loaded.last_track.is_none());
         assert!(!path.exists());
         assert!(path.with_extension("json.bak").exists());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn writer_batch_merges_in_order_and_flushes() {
+        let dir = temp_dir();
+        fs::create_dir_all(&dir).unwrap();
+        let sp = dir.join("settings.json");
+        let cp = dir.join("cache.json");
+        save_settings_to(&sp, &Settings { volume: Some(0.2), ..Default::default() }).unwrap();
+        let (done_tx, _done_rx) = std::sync::mpsc::channel::<()>();
+        let batch = vec![
+            WriteJob::Settings(Box::new(|s: &mut Settings| s.volume = Some(0.7))),
+            WriteJob::Settings(Box::new(|s: &mut Settings| s.shuffle = true)),
+            WriteJob::Cache(Box::new(|c: &mut serde_json::Value| c["a"] = serde_json::json!(1))),
+            WriteJob::Cache(Box::new(|c: &mut serde_json::Value| c["b"] = serde_json::json!(2))),
+            WriteJob::Flush(done_tx),
+            WriteJob::Settings(Box::new(|s: &mut Settings| s.repeat = Some("all".to_string()))),
+        ];
+        process_write_batch(batch, Some(&sp), Some(&cp));
+        let s = load_settings_from(&sp);
+        assert_eq!(s.volume, Some(0.7));
+        assert!(s.shuffle);
+        assert_eq!(s.repeat.as_deref(), Some("all"));
+        let c: serde_json::Value = serde_json::from_slice(&fs::read(&cp).unwrap()).unwrap();
+        assert_eq!(c["a"], serde_json::json!(1));
+        assert_eq!(c["b"], serde_json::json!(2));
         fs::remove_dir_all(&dir).unwrap();
     }
 
