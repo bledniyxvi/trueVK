@@ -69,6 +69,8 @@ const TAB_PLAYLISTS_LABEL: &str = "\u{041F}\u{043B}\u{0435}\u{0439}\u{043B}\u{04
 const TAB_SEARCH_LABEL: &str = "\u{041F}\u{043E}\u{0438}\u{0441}\u{043A}";
 const TAB_RECOMMENDATIONS_LABEL: &str = "\u{0420}\u{0435}\u{043A}\u{043E}\u{043C}\u{0435}\u{043D}\u{0434}\u{0430}\u{0446}\u{0438}\u{0438}";
 const TAB_RECENT_LABEL: &str = "\u{041D}\u{0435}\u{0434}\u{0430}\u{0432}\u{043D}\u{0438}\u{0435}";
+const RECENT_RESOLVE_HALT_TEXT: &str = "\u{0420}\u{0435}\u{0437}\u{043E}\u{043B}\u{0432} \u{043F}\u{0440}\u{0438}\u{043E}\u{0441}\u{0442}\u{0430}\u{043D}\u{043E}\u{0432}\u{043B}\u{0435}\u{043D}";
+const RECENT_LOADING_TEXT: &str = "\u{0417}\u{0430}\u{0433}\u{0440}\u{0443}\u{0436}\u{0430}\u{044E}\u{2026}";
 const BACK_LABEL: &str = "\u{041D}\u{0430}\u{0437}\u{0430}\u{0434}";
 const FIND_LABEL: &str = "\u{041D}\u{0430}\u{0439}\u{0442}\u{0438}";
 const REFRESH_LABEL: &str = "\u{041E}\u{0431}\u{043D}\u{043E}\u{0432}\u{0438}\u{0442}\u{044C}";
@@ -228,6 +230,32 @@ enum QueueSource {
 
 fn selection_after_switch(from: Tab, to: Tab, selected: Option<usize>) -> Option<usize> {
     if from == to { selected } else { None }
+}
+
+fn push_live_recent(list: &mut Vec<Track>, track: &Track) {
+    list.retain(|t| TrackId::from_track(t) != TrackId::from_track(track));
+    list.insert(0, track.clone());
+    list.truncate(storage::RECENT_MAX);
+}
+
+fn is_recent_halt_error(err: &anyhow::Error) -> bool {
+    api::is_auth_error(err)
+        || err.chain().any(|c| c.downcast_ref::<api::VkApiError>().map(|e| e.code == 6 || e.code == 9).unwrap_or(false))
+        || format!("{err:#}").contains("\u{043A}\u{0430}\u{043F}\u{0447}\u{0443}")
+}
+
+fn merge_resolved_recent(list: &mut [Track], resolved: &[Track]) -> usize {
+    let mut merged = 0;
+    for r in resolved {
+        let Some(url) = r.url.as_deref().filter(|u| !u.trim().is_empty()) else { continue; };
+        let Some(t) = list.iter_mut().find(|t| TrackId::from_track(t) == TrackId::from_track(r)) else { continue; };
+        if t.url.is_some() { continue; }
+        t.url = Some(url.to_string());
+        t.cover_small = r.cover_small.clone();
+        t.cover_medium = r.cover_medium.clone();
+        merged += 1;
+    }
+    merged
 }
 
 fn should_toggle_mute(m_pressed: bool, wants_keyboard: bool) -> bool {
@@ -1158,6 +1186,8 @@ enum UiEvent {
     ShowWindow,
     RestoredTrackResolved { track: Track },
     RestoredTrackUnavailable(String),
+    RecentResolved { items: Vec<Track>, halt: Option<String> },
+    RecentClickResolved { tid: TrackId, result: Result<Track, String> },
     MyUserId(i64),
     LoadError { source: LoadErrorSource, msg: String, auth: bool },
     CoverLoaded { url: String, image: Option<egui::ColorImage>, dominant_color: Option<[u8; 3]> },
@@ -1215,6 +1245,9 @@ struct GuiAppImpl {
     rec_request_id: u64,
     rec_waiting_next: bool,
     rec_empty_retries: u8,
+    recent_resolving: bool,
+    recent_resolve_done: bool,
+    recent_click_inflight: Option<TrackId>,
     rec_target: Option<TrackId>,
 
     queue: Vec<Track>,
@@ -1381,6 +1414,9 @@ impl GuiAppImpl {
             rec_request_id: 0,
             rec_waiting_next: false,
             rec_empty_retries: 0,
+            recent_resolving: false,
+            recent_resolve_done: false,
+            recent_click_inflight: None,
             rec_target: None,
 
             queue: Vec::new(),
@@ -1885,6 +1921,70 @@ fn set_queue_for_my_music(&mut self) {
         self.queue_search_query = None;
     }
 
+    fn request_recent_resolve(&mut self) {
+        if self.recent_resolve_done || self.recent_resolving || !self.logged_in || self.token.trim().is_empty() { return; }
+        let pending: Vec<(i64, i64)> = self.recent_tracks.iter().filter(|t| t.url.is_none()).map(|t| (t.owner_id, t.id)).collect();
+        if pending.is_empty() {
+            self.recent_resolve_done = true;
+            return;
+        }
+        self.recent_resolving = true;
+        let token = self.token.clone();
+        let ua = self.ua.clone();
+        let tx = self.ui_evt_tx.clone();
+        let ctx = self.egui_ctx.clone();
+        std::thread::spawn(move || {
+            let mut items: Vec<Track> = Vec::new();
+            let mut halt: Option<String> = None;
+            let client = match api::build_client(&ua) {
+                Ok(c) => Some(c),
+                Err(_) => { halt = Some(RECENT_RESOLVE_HALT_TEXT.to_string()); None }
+            };
+            if let Some(client) = client {
+                for (i, (owner_id, id)) in pending.iter().enumerate() {
+                    if i > 0 { std::thread::sleep(Duration::from_millis(350)); }
+                    let audios = format!("{}_{}", owner_id, id);
+                    let res: anyhow::Result<Vec<serde_json::Value>> = api::vk_call(&client, &token, "audio.getById", &[("audios", audios.as_str())]);
+                    match res {
+                        Ok(v) => { if let Some(item) = v.first() { items.push(Track::from_value(item)); } }
+                        Err(e) => {
+                            if is_recent_halt_error(&e) {
+                                halt = Some(RECENT_RESOLVE_HALT_TEXT.to_string());
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            let _ = tx.send(UiEvent::RecentResolved { items, halt });
+            ctx.request_repaint();
+        });
+    }
+
+    fn request_recent_click_resolve(&mut self, tid: TrackId) {
+        if self.recent_click_inflight == Some(tid) { return; }
+        if !self.logged_in || self.token.trim().is_empty() { return; }
+        self.recent_click_inflight = Some(tid);
+        self.status = RECENT_LOADING_TEXT.to_string();
+        self.status_expires_at = None;
+        let token = self.token.clone();
+        let ua = self.ua.clone();
+        let tx = self.ui_evt_tx.clone();
+        let ctx = self.egui_ctx.clone();
+        let audios = format!("{}_{}", tid.owner_id, tid.id);
+        std::thread::spawn(move || {
+            let res = (|| -> anyhow::Result<Track> {
+                let client = api::build_client(&ua)?;
+                let items: Vec<serde_json::Value> = api::vk_call(&client, &token, "audio.getById", &[("audios", audios.as_str())])?;
+                let item = items.into_iter().next().ok_or_else(|| anyhow::anyhow!("track unavailable"))?;
+                Ok(Track::from_value(&item))
+            })();
+            let result = res.map_err(|_| SAVED_TRACK_UNAVAILABLE_TEXT.to_string());
+            let _ = tx.send(UiEvent::RecentClickResolved { tid, result });
+            ctx.request_repaint();
+        });
+    }
+
     fn set_queue_for_recent(&mut self) {
         self.queue = self.recent_tracks.clone();
         self.queue_source = QueueSource::Recent;
@@ -1952,7 +2052,10 @@ fn set_queue_for_my_music(&mut self) {
             QueueSource::Recent => self.recent_tracks.clone(),
         };
         let Some(track) = tracks.get(index).cloned() else { return; };
-        if !track.is_playable() { return; }
+        if !track.is_playable() {
+            if source == QueueSource::Recent { self.request_recent_click_resolve(TrackId::from_track(&track)); }
+            return;
+        }
         match source {
             QueueSource::MyMusic => {
                 if self.my_filter.trim().is_empty() {
@@ -2486,8 +2589,8 @@ fn set_queue_for_my_music(&mut self) {
     }
 
     fn save_last_played_track(&mut self, track: &Track) {
-        storage::save_last_track(track);
-        self.recent_tracks = storage::push_recent(track);
+        storage::record_played(track);
+        push_live_recent(&mut self.recent_tracks, track);
     }
 
     fn resolve_restored_track(&mut self) {
@@ -2941,7 +3044,39 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     crate::log_status_error(&msg);
                     self.status = msg;
                     self.status_expires_at = None;
-                }                UiEvent::AddDone { track_id } => {
+                }
+                UiEvent::RecentResolved { items, halt } => {
+                    self.recent_resolving = false;
+                    merge_resolved_recent(&mut self.recent_tracks, &items);
+                    match halt {
+                        Some(msg) => {
+                            self.status = msg;
+                            self.status_expires_at = None;
+                        }
+                        None => self.recent_resolve_done = true,
+                    }
+                }
+                UiEvent::RecentClickResolved { tid, result } => {
+                    self.recent_click_inflight = None;
+                    match result {
+                        Ok(track) if track.is_playable() => {
+                            merge_resolved_recent(&mut self.recent_tracks, std::slice::from_ref(&track));
+                            self.clear_status();
+                            if let Some(idx) = self.recent_tracks.iter().position(|t| TrackId::from_track(t) == tid) {
+                                self.play_from_list(QueueSource::Recent, idx);
+                            }
+                        }
+                        Ok(_) => {
+                            self.status = SAVED_TRACK_UNAVAILABLE_TEXT.to_string();
+                            self.status_expires_at = None;
+                        }
+                        Err(msg) => {
+                            self.status = msg;
+                            self.status_expires_at = None;
+                        }
+                    }
+                }
+                UiEvent::AddDone { track_id } => {
                     self.add_states.insert(track_id, AddState::Done);
                     self.refresh_my_music_after_add();
                 }
@@ -3436,7 +3571,8 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         );
         let text_min_x = cover_rect.max.x + 8.0;
         let badge_font = egui::FontId::proportional(10.5);
-        let badge_rect = if playable {
+        let show_badge = !playable && !(self.recent_resolving && source == QueueSource::Recent);
+        let badge_rect = if !show_badge {
             egui::Rect::NOTHING
         } else {
             let badge_w = measure_label_width(ui, UNAVAILABLE_BADGE, badge_font.clone()) + 16.0;
@@ -3445,7 +3581,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 egui::vec2(badge_w, 20.0),
             )
         };
-        let text_right = if playable { action_rect.min.x - 8.0 } else { badge_rect.min.x - 8.0 };
+        let text_right = if !show_badge { action_rect.min.x - 8.0 } else { badge_rect.min.x - 8.0 };
         let text_h = 38.0;
         let text_rect = egui::Rect::from_min_size(
             egui::pos2(text_min_x, card_rect.center().y - text_h * 0.5),
@@ -3455,8 +3591,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         self.paint_cover(ui, cover_rect, cover_url.as_deref());
         self.ensure_cjk_font(ui.ctx(), &title_text);
         self.ensure_cjk_font(ui.ctx(), &artist_text);
-        if !playable {
-            ui.painter().rect_filled(badge_rect, egui::CornerRadius::same(6), theme::SURFACE);
+        if show_badge {
             ui.painter().rect_stroke(
                 badge_rect,
                 egui::CornerRadius::same(6),
@@ -4196,6 +4331,7 @@ impl eframe::App for GuiAppImpl {
                 if text_tab(ui, rect, label, label, tab_font.clone(), self.active_tab == *tab) {
                     self.selected_index = selection_after_switch(self.active_tab, *tab, self.selected_index);
                     self.active_tab = *tab;
+                    if *tab == Tab::Recent { self.request_recent_resolve(); }
                 }
                 tab_x += w + TOP_TAB_GAP;
             }
@@ -4738,6 +4874,50 @@ impl eframe::App for GuiAppImpl {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn live_track(id: i64, url: Option<&str>) -> Track {
+        Track {
+            artist: "A".to_string(),
+            title: format!("T{id}"),
+            duration_secs: Some(100),
+            url: url.map(str::to_string),
+            owner_id: 1,
+            id,
+            access_key: None,
+            audio_streams: None,
+            cover_small: Some("s".to_string()),
+            cover_medium: Some("m".to_string()),
+        }
+    }
+
+    #[test]
+    fn push_live_recent_dedups_caps_and_keeps_url() {
+        let mut list: Vec<Track> = Vec::new();
+        for i in 0..25 {
+            push_live_recent(&mut list, &live_track(i, Some("http://u")));
+        }
+        assert_eq!(list.len(), storage::RECENT_MAX);
+        assert_eq!(list[0].id, 24);
+        assert_eq!(list[0].url.as_deref(), Some("http://u"));
+        push_live_recent(&mut list, &live_track(10, Some("http://v")));
+        assert_eq!(list.len(), storage::RECENT_MAX);
+        assert_eq!(list[0].id, 10);
+        assert_eq!(list[0].url.as_deref(), Some("http://v"));
+        assert_eq!(list.iter().filter(|t| t.id == 10).count(), 1);
+    }
+
+    #[test]
+    fn merge_resolved_recent_fills_only_missing_urls() {
+        let mut list = vec![live_track(1, None), live_track(2, Some("http://live")), live_track(3, None)];
+        let resolved = vec![live_track(1, Some("http://r1")), live_track(2, Some("http://r2")), live_track(4, Some("http://r4")), live_track(3, None)];
+        let merged = merge_resolved_recent(&mut list, &resolved);
+        assert_eq!(merged, 1);
+        assert_eq!(list.len(), 3);
+        assert_eq!(list[0].url.as_deref(), Some("http://r1"));
+        assert_eq!(list[0].cover_medium.as_deref(), Some("m"));
+        assert_eq!(list[1].url.as_deref(), Some("http://live"));
+        assert_eq!(list[2].url, None);
+    }
 
     #[test]
     fn tab_switch_resets_selection_only_on_change() {

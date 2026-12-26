@@ -107,13 +107,15 @@ pub fn load_last_track() -> Option<SavedTrack> {
     load_settings().last_track
 }
 
-pub fn save_last_track(track: &crate::api::Track) {
+pub fn record_played(track: &crate::api::Track) {
     let mut settings = load_settings();
-    settings.last_track = Some(track_to_saved(track));
+    let saved = track_to_saved(track);
+    settings.last_track = Some(saved.clone());
+    push_recent_into(&mut settings.recent, &saved);
     let _ = save_settings(&settings);
 }
 
-const RECENT_MAX: usize = 20;
+pub const RECENT_MAX: usize = 20;
 
 pub fn load_recent() -> Vec<SavedTrack> {
     load_settings().recent
@@ -123,14 +125,6 @@ fn push_recent_into(recent: &mut Vec<SavedTrack>, track: &SavedTrack) {
     recent.retain(|t| t.owner_id != track.owner_id || t.audio_id != track.audio_id);
     recent.insert(0, track.clone());
     recent.truncate(RECENT_MAX);
-}
-
-pub fn push_recent(track: &crate::api::Track) -> Vec<crate::api::Track> {
-    let mut settings = load_settings();
-    push_recent_into(&mut settings.recent, &track_to_saved(track));
-    let snapshot = saved_tracks_to_tracks(&settings.recent);
-    let _ = save_settings(&settings);
-    snapshot
 }
 
 pub fn saved_to_track(t: &SavedTrack) -> crate::api::Track {
