@@ -38,6 +38,8 @@ struct Settings {
     #[serde(default)]
     last_track: Option<SavedTrack>,
     #[serde(default)]
+    recent: Vec<SavedTrack>,
+    #[serde(default)]
     repeat: Option<String>,
     #[serde(default)]
     shuffle: bool,
@@ -109,6 +111,22 @@ pub fn save_last_track(track: &SavedTrack) {
     let mut settings = load_settings();
     settings.last_track = Some(track.clone());
     let _ = save_settings(&settings);
+}
+
+const RECENT_MAX: usize = 20;
+
+pub fn load_recent() -> Vec<SavedTrack> {
+    load_settings().recent
+}
+
+pub fn push_recent(track: &SavedTrack) -> Vec<SavedTrack> {
+    let mut settings = load_settings();
+    settings.recent.retain(|t| t.owner_id != track.owner_id || t.audio_id != track.audio_id);
+    settings.recent.insert(0, track.clone());
+    settings.recent.truncate(RECENT_MAX);
+    let snapshot = settings.recent.clone();
+    let _ = save_settings(&settings);
+    snapshot
 }
 
 pub fn load_repeat() -> String {
@@ -261,6 +279,7 @@ mod tests {
                 title: "Title".to_string(),
                 duration: Some(123),
             }),
+            recent: Vec::new(),
             repeat: Some("one".to_string()),
             shuffle: true,
             window_x: Some(10.0),
