@@ -19,7 +19,7 @@
 
 Актуальная версия всегда на странице [Releases](https://github.com/bledniyxvi/trueVK/releases/latest):
 
-- **`trueVK-Setup-0.4.7.exe`** — стандартный установщик для Windows.
+- **`trueVK-Setup-0.5.1.exe`** — стандартный установщик для Windows.
 - **`truevk.exe`** — портативная версия, запускается сразу без установки.
 
 ## Как войти в аккаунт ВК
