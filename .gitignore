@@ -1,9 +1,10 @@
 target/
 Output/
+dist/
 *.log
 release_notes.md
 new_screen.png
-.env
+*.env
 
 ask_models.py
 AUTONOMOUS_ROADMAP.md

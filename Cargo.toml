@@ -3,6 +3,11 @@ name = "vkmusic"
 version = "0.5.1"
 edition = "2024"
 authors = ["bledniyxvi"]
+description = "Lightweight native VK Music player for Windows"
+repository = "https://github.com/bledniyxvi/trueVK"
+readme = "README.md"
+keywords = ["vk", "music", "player", "egui", "windows"]
+categories = ["multimedia::audio"]
 license = "MIT"
 
 [[bin]]
