@@ -9,3 +9,5 @@ ask_models.py
 AUTONOMOUS_ROADMAP.md
 screenshot.jpg
 graphify-out/
+__pycache__/
+/build/

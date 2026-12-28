@@ -30,7 +30,7 @@ Path: C:\dev\vkmusic. Shell: PowerShell on Windows 11. The user writes in Russia
 - App::logic runs on EVERY pass, including when the window is minimized/hidden (eframe logic-only branch). ALL non-drawing event handling lives there (handle_events: player events, Ended -> next track, media keys, tray events, network results, restore of last track). ui() only draws and reads input. Never move event handling back into ui().
 - Hotkey manager (global-hotkey) and tray icon (tray-icon) are created on the MAIN thread in the eframe app creator closure and kept alive in the App struct. Their handlers only forward a UiEvent and call ctx.request_repaint().
 - Queue is the list the playing track was started from (My Music, playlist, search, recommendations, filtered list). It is tied to track identity (owner_id + audio_id), never to list indexes. Prev/Next/autoplay skip tracks without url. Switching tabs or searching again does not change the queue. The playing-row highlight shows only in the list the track belongs to.
-- Stale network responses are dropped with a request id. At most one request in flight per list.
+- Stale network responses and errors are dropped with a request id (RequestIds in gui.rs, one counter per list). At most one request in flight per list.
 - Network work runs off the UI thread; results trigger request_repaint.
 - Close button (X) hides the window to the tray; "Выход" in the tray menu quits for real (stop player, drop tray icon, Close).
 - Volume: slider value is clamped 0.0..1.0 and saved as shown; the player receives slider.powf(2.0), so the low end is finer. Read-only percent label, slider only.
