@@ -1,7 +1,6 @@
 use crate::api::{map_reqwest_error, sanitize_output, Track, PLAY_MAX_BYTES};
 use anyhow::{anyhow, Result};
 use rodio::{Decoder, DeviceSinkBuilder, Player, Source};
-use serde_json::Value;
 use std::io::{Cursor, Read};
 use std::path::PathBuf;
 use std::sync::{
@@ -84,6 +83,28 @@ fn send_evt(evt_tx: &Sender<PlayerEvent>, ctx: &eframe::egui::Context, evt: Play
     ctx.request_repaint();
 }
 
+#[derive(Clone)]
+struct WorkerLinks {
+    evt_tx: Sender<PlayerEvent>,
+    msg_tx: Sender<WorkerMsg>,
+    ctx: eframe::egui::Context,
+    current_generation: Arc<AtomicU64>,
+}
+
+#[derive(Clone, Default)]
+struct MonitorFlags {
+    stop_flag: Arc<AtomicBool>,
+    seeking: Arc<AtomicBool>,
+    paused_flag: Arc<AtomicBool>,
+}
+
+struct TrackAudio {
+    bytes: Arc<Vec<u8>>,
+    artist: String,
+    title: String,
+    duration_secs: Option<u64>,
+}
+
 struct PlayingState {
     _stream: rodio::MixerDeviceSink,
     player: Arc<Player>,
@@ -122,6 +143,12 @@ fn worker_loop(
     let current_generation = Arc::new(AtomicU64::new(0));
     let preload_slot: Arc<Mutex<Option<PreloadEntry>>> = Arc::new(Mutex::new(None));
     let preload_req = Arc::new(AtomicU64::new(0));
+    let links = WorkerLinks {
+        evt_tx: evt_tx.clone(),
+        msg_tx: msg_tx.clone(),
+        ctx: ctx.clone(),
+        current_generation: Arc::clone(&current_generation),
+    };
     let mut download_task: Option<DownloadTask> = None;
     let (preload_tx, preload_rx) = mpsc::channel::<(u64, Track)>();
     spawn_preload_worker(
@@ -144,7 +171,7 @@ fn worker_loop(
                 }
                 match result {
                     Ok(bytes) => {
-                        match play_bytes(track, bytes, &evt_tx, &ctx, volume, generation, Arc::clone(&current_generation), &msg_tx) {
+                        match play_bytes(track, bytes, &links, volume, generation) {
                             Ok(s) => state = Some(s),
                             Err(e) => send_evt(&evt_tx, &ctx, PlayerEvent::Error(sanitize_output(&format!("{e:#}")))),
                         }
@@ -166,24 +193,14 @@ fn worker_loop(
                     state = Some(s);
                     continue;
                 }
-                let bytes = Arc::clone(&s.bytes);
-                let artist = s.artist.clone();
-                let title = s.title.clone();
-                let duration_secs = s.duration_secs;
+                let audio = TrackAudio {
+                    bytes: Arc::clone(&s.bytes),
+                    artist: s.artist.clone(),
+                    title: s.title.clone(),
+                    duration_secs: s.duration_secs,
+                };
                 s.stop();
-                match recover_output(
-                    bytes,
-                    artist,
-                    title,
-                    duration_secs,
-                    position_secs,
-                    &evt_tx,
-                    &ctx,
-                    volume,
-                    generation,
-                    Arc::clone(&current_generation),
-                    &msg_tx,
-                ) {
+                match recover_output(audio, position_secs, &links, volume, generation) {
                     Ok(s) => state = Some(s),
                     Err(e) => send_evt(&evt_tx, &ctx, PlayerEvent::Error(sanitize_output(&format!("{e:#}")))),
                 }
@@ -346,7 +363,7 @@ fn worker_loop(
                     },
                 );
                 if let Some(bytes) = preloaded {
-                    match play_bytes(track, bytes, &evt_tx, &ctx, volume, generation, Arc::clone(&current_generation), &msg_tx) {
+                    match play_bytes(track, bytes, &links, volume, generation) {
                         Ok(s) => state = Some(s),
                         Err(e) => {
                             send_evt(&evt_tx, &ctx, PlayerEvent::Error(sanitize_output(&format!("{e:#}"))));
@@ -430,12 +447,9 @@ fn open_default_sink() -> Result<rodio::MixerDeviceSink> {
 fn play_bytes(
     track: Track,
     bytes: Arc<Vec<u8>>,
-    evt_tx: &Sender<PlayerEvent>,
-    ctx: &eframe::egui::Context,
+    links: &WorkerLinks,
     volume: f32,
     generation: u64,
-    current_generation: Arc<AtomicU64>,
-    msg_tx: &Sender<WorkerMsg>,
 ) -> Result<PlayingState> {
     let decoder = make_decoder(Arc::clone(&bytes))?;
     let duration_secs = decoder.total_duration().map(|d| d.as_secs()).or(track.duration_secs);
@@ -447,8 +461,8 @@ fn play_bytes(
     player.play();
 
     send_evt(
-        evt_tx,
-        ctx,
+        &links.evt_tx,
+        &links.ctx,
         PlayerEvent::Playing {
             artist: track.artist.clone(),
             title: track.title.clone(),
@@ -458,105 +472,72 @@ fn play_bytes(
     );
     fade_in(&player, effective_volume(volume));
 
-    let stop_flag = Arc::new(AtomicBool::new(false));
-    let seeking = Arc::new(AtomicBool::new(false));
-    let paused_flag = Arc::new(AtomicBool::new(false));
+    let audio = TrackAudio { bytes, artist: track.artist, title: track.title, duration_secs };
+    Ok(start_playing(stream, player, audio, links, generation))
+}
+
+fn start_playing(
+    stream: rodio::MixerDeviceSink,
+    player: Arc<Player>,
+    audio: TrackAudio,
+    links: &WorkerLinks,
+    generation: u64,
+) -> PlayingState {
+    let flags = MonitorFlags::default();
     let (wake_tx, wake_rx) = mpsc::channel::<()>();
     let monitor = spawn_monitor(
         Arc::clone(&player),
-        Arc::clone(&stop_flag),
-        Arc::clone(&seeking),
-        Arc::clone(&paused_flag),
+        flags.clone(),
         wake_rx,
         generation,
-        current_generation,
-        evt_tx.clone(),
-        ctx.clone(),
-        duration_secs,
-        msg_tx.clone(),
+        audio.duration_secs,
+        links.clone(),
     );
 
-    Ok(PlayingState {
+    PlayingState {
         _stream: stream,
         player,
-        artist: track.artist,
-        title: track.title,
-        duration_secs,
+        artist: audio.artist,
+        title: audio.title,
+        duration_secs: audio.duration_secs,
         paused: false,
-        stop_flag,
-        seeking,
-        paused_flag,
+        stop_flag: flags.stop_flag,
+        seeking: flags.seeking,
+        paused_flag: flags.paused_flag,
         wake_tx,
         monitor: Some(monitor),
-        bytes,
-    })
+        bytes: audio.bytes,
+    }
 }
 
 fn recover_output(
-    bytes: Arc<Vec<u8>>,
-    artist: String,
-    title: String,
-    duration_secs: Option<u64>,
+    audio: TrackAudio,
     position_secs: u64,
-    evt_tx: &Sender<PlayerEvent>,
-    ctx: &eframe::egui::Context,
+    links: &WorkerLinks,
     volume: f32,
     generation: u64,
-    current_generation: Arc<AtomicU64>,
-    msg_tx: &Sender<WorkerMsg>,
 ) -> Result<PlayingState> {
     let stream = open_default_sink()?;
     let player = Arc::new(Player::connect_new(stream.mixer()));
     player.set_volume(0.0);
-    let decoder = make_decoder(Arc::clone(&bytes))?;
+    let decoder = make_decoder(Arc::clone(&audio.bytes))?;
     let source = decoder.skip_duration(Duration::from_secs(position_secs));
     player.append(source);
     player.play();
     fade_in(&player, effective_volume(volume));
 
     send_evt(
-        evt_tx,
-        ctx,
+        &links.evt_tx,
+        &links.ctx,
         PlayerEvent::Resumed {
-            artist: artist.clone(),
-            title: title.clone(),
+            artist: audio.artist.clone(),
+            title: audio.title.clone(),
             position_secs,
-            duration_secs,
+            duration_secs: audio.duration_secs,
         },
     );
 
-    let stop_flag = Arc::new(AtomicBool::new(false));
-    let seeking = Arc::new(AtomicBool::new(false));
-    let paused_flag = Arc::new(AtomicBool::new(false));
-    let (wake_tx, wake_rx) = mpsc::channel::<()>();
-    let monitor = spawn_monitor(
-        Arc::clone(&player),
-        Arc::clone(&stop_flag),
-        Arc::clone(&seeking),
-        Arc::clone(&paused_flag),
-        wake_rx,
-        generation,
-        current_generation,
-        evt_tx.clone(),
-        ctx.clone(),
-        duration_secs,
-        msg_tx.clone(),
-    );
-
-    Ok(PlayingState {
-        _stream: stream,
-        player,
-        artist,
-        title,
-        duration_secs,
-        paused: false,
-        stop_flag,
-        seeking,
-        paused_flag,
-        wake_tx,
-        monitor: Some(monitor),
-        bytes,
-    })
+    Ok(start_playing(stream, player, audio, links, generation))
 }
 
 
@@ -593,17 +574,14 @@ fn spawn_preload_worker(
 
 fn spawn_monitor(
     player: Arc<Player>,
-    stop_flag: Arc<AtomicBool>,
-    seeking: Arc<AtomicBool>,
-    paused_flag: Arc<AtomicBool>,
+    flags: MonitorFlags,
     wake_rx: Receiver<()>,
     generation: u64,
-    current_generation: Arc<AtomicU64>,
-    evt_tx: Sender<PlayerEvent>,
-    ctx: eframe::egui::Context,
     duration_secs: Option<u64>,
-    msg_tx: Sender<WorkerMsg>,
+    links: WorkerLinks,
 ) -> thread::JoinHandle<()> {
+    let MonitorFlags { stop_flag, seeking, paused_flag } = flags;
+    let WorkerLinks { evt_tx, msg_tx, ctx, current_generation } = links;
     thread::spawn(move || {
         let mut last_pos = player.get_pos();
         let mut stall_ticks = 0u32;
@@ -692,27 +670,10 @@ fn select_play_url(client: &reqwest::blocking::Client, track: &Track) -> Result<
         .ok_or_else(|| anyhow!("\u{041d}\u{0435}\u{0442} \u{0434}\u{043e}\u{0441}\u{0442}\u{0443}\u{043f}\u{043d}\u{043e}\u{0433}\u{043e} mp3"))?;
     match probe_first_bytes(client, main_url) {
         Ok(bytes) if is_mp3_bytes(&bytes) => Ok(main_url.to_string()),
-        Ok(_) | Err(_) => {
-            let streams = track
-                .audio_streams
-                .as_ref()
-                .and_then(Value::as_array)
-                .ok_or_else(|| anyhow!("\u{041d}\u{0435}\u{0442} \u{0434}\u{043e}\u{0441}\u{0442}\u{0443}\u{043f}\u{043d}\u{043e}\u{0433}\u{043e} mp3"))?;
-            for stream in streams {
-                let stype = stream.get("type").and_then(Value::as_str).unwrap_or("");
-                if stype != "mp3" {
-                    continue;
-                }
-                let url = stream
-                    .get("url")
-                    .and_then(Value::as_str)
-                    .filter(|s| !s.is_empty());
-                if let Some(url) = url {
-                    return Ok(url.to_string());
-                }
-            }
-            Err(anyhow!("\u{041d}\u{0435}\u{0442} \u{0434}\u{043e}\u{0441}\u{0442}\u{0443}\u{043f}\u{043d}\u{043e}\u{0433}\u{043e} mp3"))
-        }
+        Ok(_) | Err(_) => track
+            .fallback_url
+            .clone()
+            .ok_or_else(|| anyhow!("\u{041d}\u{0435}\u{0442} \u{0434}\u{043e}\u{0441}\u{0442}\u{0443}\u{043f}\u{043d}\u{043e}\u{0433}\u{043e} mp3")),
     }
 }
 

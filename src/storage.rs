@@ -228,7 +228,7 @@ pub fn saved_to_track(t: &SavedTrack) -> crate::api::Track {
         owner_id: t.owner_id,
         id: t.audio_id,
         access_key: t.access_key.clone(),
-        audio_streams: None,
+        fallback_url: None,
         cover_small: None,
         cover_medium: None,
     }

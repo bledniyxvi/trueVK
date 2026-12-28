@@ -35,7 +35,40 @@ const HOTKEY_NAME_STOP: &str = "\u{0421}\u{0442}\u{043e}\u{043f}";
 const HOTKEY_NAME_NEXT: &str = "\u{0414}\u{0430}\u{043b}\u{0435}\u{0435}";
 const HOTKEY_NAME_PREV: &str = "\u{041d}\u{0430}\u{0437}\u{0430}\u{0434}";
 const REC_NO_SUITABLE_TRACKS_TEXT: &str = "\u{0411}\u{043E}\u{043B}\u{044C}\u{0448}\u{0435} \u{043D}\u{0435}\u{0442} \u{043F}\u{043E}\u{0434}\u{0445}\u{043E}\u{0434}\u{044F}\u{0449}\u{0438}\u{0445} \u{0442}\u{0440}\u{0435}\u{043A}\u{043E}\u{0432}";
+const LOADING_MORE_TEXT: &str = "Загружаю ещё…";
+const EMPTY_MY_MUSIC_MAIN: &str = "Здесь пока пусто";
+const EMPTY_MY_MUSIC_SUB: &str = "Добавьте треки через поиск";
+const EMPTY_FILTER_MAIN: &str = "Ничего не найдено";
+const EMPTY_FILTER_SUB: &str = "Измените запрос или очистите фильтр";
+const EMPTY_SEARCH_IDLE_MAIN: &str = "Поиск музыки";
+const EMPTY_SEARCH_IDLE_SUB: &str = "Введите название трека или исполнителя";
+const EMPTY_SEARCH_NONE_MAIN: &str = "Ничего не найдено";
+const EMPTY_SEARCH_NONE_SUB: &str = "Попробуйте изменить запрос";
+const EMPTY_PLAYLISTS_MAIN: &str = "Плейлистов пока нет";
+const EMPTY_PLAYLISTS_SUB: &str = "Создайте плейлист во ВКонтакте";
+const EMPTY_PLAYLIST_TRACKS_MAIN: &str = "В плейлисте пока пусто";
+const EMPTY_PLAYLIST_TRACKS_SUB: &str = "Добавьте в него треки во ВКонтакте";
+const EMPTY_REC_NO_MORE_MAIN: &str = "Рекомендаций больше нет";
+const EMPTY_REC_NO_MORE_SUB: &str = "Нажмите «Обновить», чтобы получить новую подборку";
+const EMPTY_RECENT_MAIN: &str = "Вы ещё ничего не слушали";
+const CLEAR_TOOLTIP: &str = "Очистить";
+const ADD_FAILED_TEXT: &str = "Не удалось добавить трек";
+const DELETE_FAILED_TEXT: &str = "Не удалось удалить трек";
+const COPY_TITLE_MENU: &str = "Копировать название";
+const TITLE_COPIED_TEXT: &str = "Название скопировано";
+const SIMILAR_TO_PREFIX: &str = "Похожие на: ";
+const REC_RESET_LABEL: &str = "Сбросить";
 const TRACK_ROW_HEIGHT: f32 = 48.0;
+const LIST_ROW_GAP: f32 = 2.0;
+const ROW_INDEX_W: f32 = 34.0;
+const ROW_COVER_LEFT: f32 = 38.0;
+const ICON_STROKE: f32 = 1.5;
+const GRID_GAP: f32 = 12.0;
+const GRID_MIN_CARD: f32 = 136.0;
+// Keeps the visible cards well under the 90-texture LRU, otherwise covers would reload in a loop.
+const GRID_MAX_COLUMNS: usize = 10;
+const GRID_CARD_PAD: f32 = 6.0;
+const GRID_TEXT_H: f32 = 58.0;
 const LIST_SIDE_INSET: f32 = 8.0;
 const ROW_SIDE_INSET: f32 = LIST_SIDE_INSET;
 const ADD_TRACK_TOOLTIP: &str = "\u{0414}\u{043E}\u{0431}\u{0430}\u{0432}\u{0438}\u{0442}\u{044C} \u{0432} \u{043C}\u{043E}\u{044E} \u{043C}\u{0443}\u{0437}\u{044B}\u{043A}\u{0443}";
@@ -69,14 +102,13 @@ const TAB_PLAYLISTS_LABEL: &str = "\u{041F}\u{043B}\u{0435}\u{0439}\u{043B}\u{04
 const TAB_SEARCH_LABEL: &str = "\u{041F}\u{043E}\u{0438}\u{0441}\u{043A}";
 const TAB_RECOMMENDATIONS_LABEL: &str = "\u{0420}\u{0435}\u{043A}\u{043E}\u{043C}\u{0435}\u{043D}\u{0434}\u{0430}\u{0446}\u{0438}\u{0438}";
 const TAB_RECENT_LABEL: &str = "\u{041D}\u{0435}\u{0434}\u{0430}\u{0432}\u{043D}\u{0438}\u{0435}";
-const RECENT_RESOLVE_HALT_TEXT: &str = "\u{0420}\u{0435}\u{0437}\u{043E}\u{043B}\u{0432} \u{043F}\u{0440}\u{0438}\u{043E}\u{0441}\u{0442}\u{0430}\u{043D}\u{043E}\u{0432}\u{043B}\u{0435}\u{043D}";
+const RECENT_RESOLVE_HALT_TEXT: &str = "\u{041E}\u{0431}\u{043D}\u{043E}\u{0432}\u{043B}\u{0435}\u{043D}\u{0438}\u{0435} \u{0441}\u{043F}\u{0438}\u{0441}\u{043A}\u{0430} \u{043F}\u{0440}\u{0438}\u{043E}\u{0441}\u{0442}\u{0430}\u{043D}\u{043E}\u{0432}\u{043B}\u{0435}\u{043D}\u{043E}";
 const RECENT_LOADING_TEXT: &str = "\u{0417}\u{0430}\u{0433}\u{0440}\u{0443}\u{0436}\u{0430}\u{044E}\u{2026}";
 const BACK_LABEL: &str = "\u{041D}\u{0430}\u{0437}\u{0430}\u{0434}";
 const FIND_LABEL: &str = "\u{041D}\u{0430}\u{0439}\u{0442}\u{0438}";
 const REFRESH_LABEL: &str = "\u{041E}\u{0431}\u{043D}\u{043E}\u{0432}\u{0438}\u{0442}\u{044C}";
 const RETRY_LABEL: &str = "\u{041F}\u{043E}\u{0432}\u{0442}\u{043E}\u{0440}\u{0438}\u{0442}\u{044C}";
 const SEARCH_FOUND_PREFIX: &str = "\u{041D}\u{0430}\u{0439}\u{0434}\u{0435}\u{043D}\u{043E}: ";
-const UNAVAILABLE_BADGE: &str = "\u{043D}\u{0435}\u{0434}\u{043E}\u{0441}\u{0442}\u{0443}\u{043F}\u{0435}\u{043D}";
 const UNAVAILABLE_TOOLTIP: &str = "\u{041D}\u{0435}\u{0434}\u{043E}\u{0441}\u{0442}\u{0443}\u{043F}\u{0435}\u{043D} \u{0432} VK";
 const ERR_MY_MUSIC_SUB: &str = "\u{041F}\u{0440}\u{043E}\u{0432}\u{0435}\u{0440}\u{044C}\u{0442}\u{0435} \u{043F}\u{043E}\u{0434}\u{043A}\u{043B}\u{044E}\u{0447}\u{0435}\u{043D}\u{0438}\u{0435} \u{043A} \u{0438}\u{043D}\u{0442}\u{0435}\u{0440}\u{043D}\u{0435}\u{0442}\u{0443}";
 const ERR_RETRY_SUB: &str = "\u{041F}\u{043E}\u{043F}\u{0440}\u{043E}\u{0431}\u{0443}\u{0439}\u{0442}\u{0435} \u{0435}\u{0449}\u{0451} \u{0440}\u{0430}\u{0437}";
@@ -156,6 +188,10 @@ fn friendly_status(text: &str) -> String {
         }
         return LOAD_FAILED_TEXT.to_string();
     }
+    if lower.starts_with("ошибка запроса") {
+        let playback = lower.contains("аудиоустройство") || lower.contains("(данные)");
+        return if playback { PLAYBACK_FAILED_TEXT } else { LOAD_FAILED_TEXT }.to_string();
+    }
     trimmed.to_string()
 }
 
@@ -170,24 +206,8 @@ fn tracks_word(n: u64) -> &'static str {
         "\u{0442}\u{0440}\u{0435}\u{043A}\u{043E}\u{0432}"
     }
 }
-const LOADING_MORE_TEXT: &str = "\u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0436}\u{0430}\u{044E} \u{0435}\u{0449}\u{0451}\u{2026}";
-const EMPTY_MY_MUSIC_MAIN: &str = "\u{043F}\u{0443}\u{0441}\u{0442}\u{043E}. \u{043A}\u{0430}\u{043A} \u{0432}\u{043D}\u{0443}\u{0442}\u{0440}\u{0438}.";
-const EMPTY_MY_MUSIC_SUB: &str = "\u{0434}\u{043E}\u{0431}\u{0430}\u{0432}\u{044C} \u{0447}\u{0442}\u{043E}-\u{043D}\u{0438}\u{0431}\u{0443}\u{0434}\u{044C} \u{0447}\u{0435}\u{0440}\u{0435}\u{0437} \u{043F}\u{043E}\u{0438}\u{0441}\u{043A}";
-const EMPTY_FILTER_MAIN: &str = "\u{043D}\u{0438}\u{0447}\u{0435}\u{0433}\u{043E} \u{043D}\u{0435} \u{043D}\u{0430}\u{0448}\u{043B}\u{043E}\u{0441}\u{044C}";
-const EMPTY_FILTER_SUB: &str = "\u{0442}\u{0430}\u{043A}\u{043E}\u{0433}\u{043E} \u{0443} \u{0442}\u{0435}\u{0431}\u{044F} \u{043D}\u{0435}\u{0442}";
-const EMPTY_SEARCH_IDLE_MAIN: &str = "\u{0447}\u{0442}\u{043E} \u{0438}\u{0449}\u{0435}\u{043C}?";
-const EMPTY_SEARCH_IDLE_SUB: &str = "\u{043D}\u{0430}\u{0437}\u{0432}\u{0430}\u{043D}\u{0438}\u{0435} \u{0438}\u{043B}\u{0438} \u{0430}\u{0440}\u{0442}\u{0438}\u{0441}\u{0442}";
-const EMPTY_SEARCH_NONE_MAIN: &str = "\u{043D}\u{0438}\u{0447}\u{0435}\u{0433}\u{043E}. \u{0434}\u{0430}\u{0436}\u{0435} \u{044D}\u{0445}\u{043E} \u{043C}\u{043E}\u{043B}\u{0447}\u{0438}\u{0442}.";
-const EMPTY_SEARCH_NONE_SUB: &str = "\u{043F}\u{043E}\u{043F}\u{0440}\u{043E}\u{0431}\u{0443}\u{0439} \u{043D}\u{0430}\u{043F}\u{0438}\u{0441}\u{0430}\u{0442}\u{044C} \u{0438}\u{043D}\u{0430}\u{0447}\u{0435}";
-const EMPTY_PLAYLISTS_MAIN: &str = "\u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{043E}\u{0432} \u{043D}\u{0435}\u{0442}";
-const EMPTY_PLAYLISTS_SUB: &str = "\u{0441}\u{0442}\u{0440}\u{0430}\u{043D}\u{043D}\u{043E}, \u{043D}\u{043E} \u{043B}\u{0430}\u{0434}\u{043D}\u{043E}";
-const EMPTY_PLAYLIST_TRACKS_MAIN: &str = "\u{0432} \u{043F}\u{043B}\u{0435}\u{0439}\u{043B}\u{0438}\u{0441}\u{0442}\u{0435} \u{043F}\u{0443}\u{0441}\u{0442}\u{043E}";
-const EMPTY_PLAYLIST_TRACKS_SUB: &str = "\u{0434}\u{043E}\u{0431}\u{0430}\u{0432}\u{044C}\u{0442}\u{0435} \u{0442}\u{0440}\u{0435}\u{043A}\u{0438} \u{0438}\u{0437} \u{043F}\u{043E}\u{0438}\u{0441}\u{043A}\u{0430} \u{0438}\u{043B}\u{0438} \u{0440}\u{0435}\u{043A}\u{043E}\u{043C}\u{0435}\u{043D}\u{0434}\u{0430}\u{0446}\u{0438}\u{0439}";
-const EMPTY_REC_NO_MORE_MAIN: &str = "\u{0431}\u{043E}\u{043B}\u{044C}\u{0448}\u{0435} \u{043D}\u{0435}\u{0442}. \u{0432}\u{043E}\u{043E}\u{0431}\u{0449}\u{0435}.";
-const EMPTY_RECENT_MAIN: &str = "\u{041F}\u{043E}\u{043A}\u{0430} \u{043F}\u{0443}\u{0441}\u{0442}\u{043E}.";
-const EMPTY_REC_NO_MORE_SUB: &str = "\u{043D}\u{0430}\u{0436}\u{043C}\u{0438} \u{00AB}\u{041E}\u{0431}\u{043D}\u{043E}\u{0432}\u{0438}\u{0442}\u{044C}\u{00BB}, \u{0432}\u{0434}\u{0440}\u{0443}\u{0433} \u{043F}\u{043E}\u{0432}\u{0435}\u{0437}\u{0451}\u{0442}";
 const TOP_BAR_H: f32 = 48.0;
-const TOP_TAB_GAP: f32 = 8.0;
+const TOP_TAB_GAP: f32 = 2.0;
 const TOP_MENU_SIZE: f32 = 28.0;
 const PANEL_MARGIN_X: f32 = 16.0;
 const PANEL_HEIGHT: f32 = 132.0;
@@ -417,36 +437,78 @@ enum ModeIcon {
 
 fn paint_bar(
     painter: &egui::Painter,
-    x0: f32,
-    x1: f32,
-    y: f32,
+    rail: egui::Rect,
     fraction: f32,
-    thickness: f32,
     fill_color: egui::Color32,
     handle: bool,
 ) {
-    if x1 <= x0 { return; }
+    if rail.width() <= 0.0 { return; }
     let value = fraction.clamp(0.0, 1.0);
-    let fill_x = x0 + (x1 - x0) * value;
-    let half = thickness * 0.5;
-    let r = egui::CornerRadius::same((half.ceil() as u8).max(1));
-    painter.rect_filled(
-        egui::Rect::from_min_max(egui::pos2(x0, y - half), egui::pos2(x1, y + half)),
-        r,
-        theme::HAIRLINE,
-    );
+    let fill_x = rail.min.x + rail.width() * value;
+    let r = egui::CornerRadius::same(((rail.height() * 0.5).ceil() as u8).max(1));
+    painter.rect_filled(rail, r, theme::HAIRLINE);
     if value > 0.0 {
         painter.rect_filled(
-            egui::Rect::from_min_max(egui::pos2(x0, y - half), egui::pos2(fill_x.max(x0 + thickness), y + half)),
+            rail.with_max_x(fill_x.max(rail.min.x + rail.height())),
             r,
             fill_color,
         );
     }
     if handle {
-        let pos = egui::pos2(fill_x, y);
+        let pos = egui::pos2(fill_x, rail.center().y);
         painter.circle_filled(pos, 7.0, theme::DECK);
         painter.circle_filled(pos, 5.0, fill_color);
     }
+}
+
+fn track_caption(artist: &str, title: &str) -> String {
+    if artist.is_empty() { title.to_string() } else { format!("{artist} \u{2014} {title}") }
+}
+
+#[derive(Debug, PartialEq)]
+struct PlayerLayout {
+    cover: egui::Rect,
+    text: egui::Rect,
+    seek: egui::Rect,
+    speaker: egui::Rect,
+    volume: egui::Rect,
+    buttons: egui::Pos2,
+}
+
+fn player_layout(content: egui::Rect) -> PlayerLayout {
+    let top = content.min.y;
+    let cover = egui::Rect::from_min_size(egui::pos2(content.min.x, top + 8.0), egui::vec2(62.0, 62.0));
+    let volume = egui::Rect::from_min_size(egui::pos2(content.max.x - 128.0, top + 17.0), egui::vec2(88.0, 20.0));
+    let speaker = egui::Rect::from_center_size(egui::pos2(volume.min.x - 21.0, volume.center().y), egui::vec2(26.0, 26.0));
+    let text = egui::Rect::from_min_max(
+        egui::pos2(cover.max.x + 12.0, top + 14.0),
+        egui::pos2((speaker.min.x - 12.0).max(cover.max.x + 60.0), top + 54.0),
+    );
+    let seek = egui::Rect::from_min_max(
+        egui::pos2(content.min.x + 54.0, top + 106.0),
+        egui::pos2((content.max.x - 54.0).max(content.min.x + 94.0), top + 122.0),
+    );
+    PlayerLayout { cover, text, seek, speaker, volume, buttons: egui::pos2(content.center().x, top + 77.0) }
+}
+
+fn filter_indices(tracks: &[Track], query: &str) -> Vec<usize> {
+    let q = query.trim().to_lowercase();
+    tracks.iter().enumerate()
+        .filter(|(_, t)| q.is_empty() || format!("{} - {}", t.artist, t.title).to_lowercase().contains(&q))
+        .map(|(i, _)| i)
+        .collect()
+}
+
+fn action_error_text(action: &str, msg: &str) -> String {
+    let text = friendly_status(msg);
+    let known = [NO_CONNECTION_TEXT, VK_SLOW_TEXT, VK_CAPTCHA_TEXT, SESSION_EXPIRED_TEXT];
+    if known.contains(&text.as_str()) { text } else { action.to_string() }
+}
+
+fn playlist_grid(width: f32) -> (usize, f32) {
+    let columns = (((width + GRID_GAP) / (GRID_MIN_CARD + GRID_GAP)) as usize).clamp(1, GRID_MAX_COLUMNS);
+    let card = (width - GRID_GAP * (columns - 1) as f32) / columns as f32;
+    (columns, card.max(0.0))
 }
 
 fn measure_label_width(ui: &egui::Ui, text: &str, font: egui::FontId) -> f32 {
@@ -481,20 +543,37 @@ fn draw_brand_mark(painter: &egui::Painter, rect: egui::Rect) {
     draw_heartbeat(painter, rect, theme::ACCENT);
 }
 
-fn draw_empty_state(ui: &mut egui::Ui, rect: egui::Rect, main: &str, sub: Option<&str>) {
+#[derive(Clone, Copy)]
+enum EmptyIcon {
+    Music,
+    Search,
+}
+
+fn draw_note(painter: &egui::Painter, rect: egui::Rect, color: egui::Color32) {
+    let s = rect.width().min(rect.height());
+    let c = rect.center();
+    let head = egui::pos2(c.x - s * 0.08, c.y + s * 0.14);
+    let head_r = s * 0.105;
+    painter.circle_filled(head, head_r, color);
+    let stem_x = head.x + head_r - 0.8;
+    let stem_top = c.y - s * 0.20;
+    painter.line_segment([egui::pos2(stem_x, head.y), egui::pos2(stem_x, stem_top)], egui::Stroke::new(2.0, color));
+    painter.line_segment(
+        [egui::pos2(stem_x, stem_top), egui::pos2(stem_x + s * 0.16, stem_top + s * 0.07)],
+        egui::Stroke::new(3.0, color),
+    );
+}
+
+fn draw_empty_state(ui: &mut egui::Ui, rect: egui::Rect, icon: EmptyIcon, main: &str, sub: Option<&str>) {
     let painter = ui.painter_at(rect);
     let center_x = rect.center().x;
     let center_y = rect.min.y + rect.height() * 0.4;
     let tile = egui::Rect::from_center_size(egui::pos2(center_x, center_y - 30.0), egui::vec2(56.0, 56.0));
-    painter.rect_filled(tile, egui::CornerRadius::same(theme::RADIUS_MD), theme::accent_alpha(18));
-    painter.rect_stroke(
-        tile,
-        egui::CornerRadius::same(theme::RADIUS_MD),
-        egui::Stroke::new(1.0, theme::accent_alpha(60)),
-        egui::StrokeKind::Inside,
-    );
-    let icon_rect = egui::Rect::from_center_size(tile.center(), egui::vec2(36.0, 22.0));
-    draw_heartbeat(&painter, icon_rect, theme::ACCENT);
+    painter.rect_filled(tile, egui::CornerRadius::same(theme::RADIUS_MD), theme::SURFACE);
+    match icon {
+        EmptyIcon::Music => draw_note(&painter, tile, theme::MUTED),
+        EmptyIcon::Search => draw_magnifier(&painter, tile.center(), 2.0),
+    }
     painter.text(
         egui::pos2(center_x, center_y + 12.0),
         egui::Align2::CENTER_CENTER,
@@ -554,7 +633,7 @@ fn draw_skeleton_rows(ui: &mut egui::Ui, rect: egui::Rect, row_h: f32) {
     let widths = [0.42, 0.55, 0.34, 0.48, 0.30, 0.52, 0.38, 0.50, 0.33];
     let sub_widths = [0.24, 0.27, 0.21, 0.26, 0.20, 0.30, 0.23, 0.25, 0.22];
     let card_left = rect.min.x + ROW_SIDE_INSET;
-    let cover_left = card_left + 24.0;
+    let cover_left = card_left + ROW_COVER_LEFT;
     let cover_size = 40.0;
     let duration_right = rect.max.x - ROW_SIDE_INSET - 8.0;
     let duration_w = 46.0;
@@ -563,7 +642,7 @@ fn draw_skeleton_rows(ui: &mut egui::Ui, rect: egui::Rect, row_h: f32) {
     for i in 0..9 {
         let cy = rect.min.y + (row_h + ui.spacing().item_spacing.y) * i as f32 + row_h * 0.5;
         painter.rect_filled(
-            egui::Rect::from_center_size(egui::pos2(card_left + 10.0, cy), egui::vec2(11.0, 8.0)),
+            egui::Rect::from_center_size(egui::pos2(card_left + ROW_INDEX_W * 0.5, cy), egui::vec2(14.0, 8.0)),
             egui::CornerRadius::same(4),
             theme::SURFACE,
         );
@@ -591,8 +670,11 @@ fn draw_skeleton_rows(ui: &mut egui::Ui, rect: egui::Rect, row_h: f32) {
 }
 
 fn status_is_error(text: &str) -> bool {
-    let lower = friendly_status(text).to_lowercase();
-    text.contains(FILTER_AUTOLOAD_ERROR_TEXT)
+    let friendly = friendly_status(text);
+    let lower = friendly.to_lowercase();
+    friendly == VK_CAPTCHA_TEXT
+        || friendly == SESSION_EXPIRED_TEXT
+        || text.contains(FILTER_AUTOLOAD_ERROR_TEXT)
         || text.contains(PLAYER_CHANNEL_CLOSED_TEXT)
         || lower.contains("\u{043e}\u{0448}\u{0438}\u{0431}\u{043a}\u{0430}")
         || lower.contains("\u{043d}\u{0435}\u{0434}\u{043e}\u{0441}\u{0442}\u{0443}\u{043f}")
@@ -604,13 +686,10 @@ fn status_is_error(text: &str) -> bool {
         || lower.contains("\u{043d}\u{0435} \u{043e}\u{0442}\u{0432}\u{0435}\u{0447}\u{0430}\u{0435}\u{0442}")
 }
 
-fn draw_magnifier(painter: &egui::Painter, center: egui::Pos2) {
-    let color = theme::MUTED;
-    painter.circle_stroke(egui::pos2(center.x - 3.0, center.y - 3.0), 4.0, egui::Stroke::new(1.3, color));
-    painter.line_segment(
-        [egui::pos2(center.x + 0.5, center.y + 0.5), egui::pos2(center.x + 5.5, center.y + 5.5)],
-        egui::Stroke::new(1.5, color),
-    );
+fn draw_magnifier(painter: &egui::Painter, center: egui::Pos2, scale: f32) {
+    let stroke = egui::Stroke::new(ICON_STROKE * scale.sqrt(), theme::MUTED);
+    painter.circle_stroke(center - egui::vec2(1.5, 1.5) * scale, 4.5 * scale, stroke);
+    painter.line_segment([center + egui::vec2(1.7, 1.7) * scale, center + egui::vec2(6.0, 6.0) * scale], stroke);
 }
 
 fn draw_clear_cross(painter: &egui::Painter, center: egui::Pos2, color: egui::Color32) {
@@ -635,14 +714,15 @@ fn text_tab(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str, font: eg
     let resp = ui.interact(rect, ui.make_persistent_id(id), egui::Sense::click());
     let hovered = resp.hovered();
     let painter = ui.painter();
-    let pill = rect.shrink2(egui::vec2(0.0, 2.0));
-    let radius = egui::CornerRadius::same(theme::RADIUS_ROW);
+    let lit = hovered || resp.has_focus();
     if active {
-        painter.rect_filled(pill, radius, if hovered { theme::ACCENT_HOVER } else { theme::ACCENT });
-    } else if hovered || resp.has_focus() {
-        painter.rect_filled(pill, radius, theme::HOVER);
+        let line = egui::Rect::from_min_max(egui::pos2(rect.min.x + 9.0, rect.max.y - 3.0), egui::pos2(rect.max.x - 9.0, rect.max.y - 0.5));
+        painter.rect_filled(line, egui::CornerRadius::same(1), theme::ACCENT);
     }
-    let color = if active { theme::ACCENT_ON } else if hovered || resp.has_focus() { theme::TEXT } else { theme::MUTED };
+    if lit {
+        painter.rect_filled(rect.shrink2(egui::vec2(0.0, 5.0)), egui::CornerRadius::same(theme::RADIUS_SM), theme::HOVER);
+    }
+    let color = if active || lit { theme::TEXT } else { theme::MUTED };
     painter.text(rect.center(), egui::Align2::CENTER_CENTER, label, font, color);
     if hovered {
         resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -675,10 +755,10 @@ fn styled_search_field(ui: &mut egui::Ui, rect: egui::Rect, value: &mut String, 
         if focused { egui::Stroke::new(2.0, theme::ACCENT) } else { egui::Stroke::new(1.0, if resp.hovered() { theme::HAIRLINE } else { theme::BORDER }) },
         egui::StrokeKind::Inside,
     );
-    draw_magnifier(ui.painter(), egui::pos2(rect.min.x + 16.0, rect.center().y));
+    draw_magnifier(ui.painter(), egui::pos2(rect.min.x + 16.0, rect.center().y), 1.0);
     if has_value {
         let clear_rect = egui::Rect::from_center_size(egui::pos2(rect.max.x - 16.0, rect.center().y), egui::vec2(24.0, 24.0));
-        let clear_resp = ui.interact(clear_rect, id.with("clear"), egui::Sense::click());
+        let clear_resp = ui.interact(clear_rect, id.with("clear"), egui::Sense::click()).on_hover_text(CLEAR_TOOLTIP);
         let hovered = clear_resp.hovered();
         if hovered {
             ui.painter().rect_filled(clear_rect, egui::CornerRadius::same(7), theme::SURFACE_HIGH);
@@ -771,7 +851,7 @@ fn back_pill_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, label: &str) 
         egui::pos2(arrow_center.x + 3.0, arrow_center.y - 4.5),
         egui::pos2(arrow_center.x - 1.5, arrow_center.y),
         egui::pos2(arrow_center.x + 3.0, arrow_center.y + 4.5),
-    ], egui::Stroke::new(1.6, color));
+    ], egui::Stroke::new(ICON_STROKE, color));
     painter.text(
         egui::pos2(arrow_center.x + 7.0, rect.center().y),
         egui::Align2::LEFT_CENTER,
@@ -984,7 +1064,6 @@ fn mode_button(ui: &mut egui::Ui, rect: egui::Rect, id: &str, icon: ModeIcon, ac
     let radius = egui::CornerRadius::same((pill.width() * 0.5).round() as u8);
     if active {
         ui.painter().rect_filled(pill, radius, theme::accent_alpha(24));
-        ui.painter().rect_stroke(pill, radius, egui::Stroke::new(1.0, theme::accent_alpha(90)), egui::StrokeKind::Inside);
     } else if hovered {
         ui.painter().rect_filled(pill, radius, theme::HOVER);
     }
@@ -1006,8 +1085,8 @@ fn draw_speaker(painter: &egui::Painter, center: egui::Pos2, muted: bool) {
         egui::pos2(center.x - 2.0, center.y + 4.0),
     ], color, egui::Stroke::NONE));
     if muted {
-        painter.line_segment([egui::pos2(center.x + 5.0, center.y - 4.0), egui::pos2(center.x + 11.0, center.y + 4.0)], egui::Stroke::new(1.3, color));
-        painter.line_segment([egui::pos2(center.x + 11.0, center.y - 4.0), egui::pos2(center.x + 5.0, center.y + 4.0)], egui::Stroke::new(1.3, color));
+        painter.line_segment([egui::pos2(center.x + 5.0, center.y - 4.0), egui::pos2(center.x + 11.0, center.y + 4.0)], egui::Stroke::new(ICON_STROKE, color));
+        painter.line_segment([egui::pos2(center.x + 11.0, center.y - 4.0), egui::pos2(center.x + 5.0, center.y + 4.0)], egui::Stroke::new(ICON_STROKE, color));
     } else {
         painter.line(vec![
             egui::pos2(center.x + 4.0, center.y - 5.0),
@@ -1015,14 +1094,14 @@ fn draw_speaker(painter: &egui::Painter, center: egui::Pos2, muted: bool) {
             egui::pos2(center.x + 8.0, center.y),
             egui::pos2(center.x + 7.0, center.y + 3.0),
             egui::pos2(center.x + 4.0, center.y + 5.0),
-        ], (1.3, color));
+        ], (ICON_STROKE, color));
         painter.line(vec![
             egui::pos2(center.x + 4.0, center.y - 9.0),
             egui::pos2(center.x + 10.0, center.y - 5.0),
             egui::pos2(center.x + 12.0, center.y),
             egui::pos2(center.x + 10.0, center.y + 5.0),
             egui::pos2(center.x + 4.0, center.y + 9.0),
-        ], (1.3, color));
+        ], (ICON_STROKE, color));
     }
 }
 
@@ -1036,7 +1115,7 @@ fn draw_refresh_icon(painter: &egui::Painter, center: egui::Pos2, color: egui::C
         let angle = start + (end - start) * t;
         pts.push(egui::pos2(center.x + angle.cos() * r, center.y + angle.sin() * r));
     }
-    painter.line(pts.clone(), egui::Stroke::new(1.6, color));
+    painter.line(pts.clone(), egui::Stroke::new(ICON_STROKE, color));
     let end_pt = *pts.last().unwrap();
     let prev = pts[pts.len() - 2];
     let dir = (end_pt - prev).normalized();
@@ -1045,15 +1124,25 @@ fn draw_refresh_icon(painter: &egui::Painter, center: egui::Pos2, color: egui::C
         end_pt + normal * 3.6,
         end_pt,
         end_pt - normal * 3.2 - dir * 1.6,
-    ], egui::Stroke::new(1.6, color));
+    ], egui::Stroke::new(ICON_STROKE, color));
 }
 
-fn draw_chevron_right(painter: &egui::Painter, center: egui::Pos2, color: egui::Color32) {
-    painter.line(vec![
-        egui::pos2(center.x - 2.5, center.y - 5.0),
-        egui::pos2(center.x + 2.5, center.y),
-        egui::pos2(center.x - 2.5, center.y + 5.0),
-    ], egui::Stroke::new(1.6, color));
+fn draw_skeleton_grid(ui: &egui::Ui, rect: egui::Rect, columns: usize, card_w: f32) {
+    let side = card_w - GRID_CARD_PAD * 2.0;
+    let pitch = card_w - GRID_CARD_PAD + GRID_TEXT_H + GRID_GAP;
+    let painter = ui.painter().with_clip_rect(rect);
+    for row in 0..(rect.height() / pitch).ceil() as usize {
+        for column in 0..columns {
+            let min = rect.min + egui::vec2(
+                LIST_SIDE_INSET + column as f32 * (card_w + GRID_GAP) + GRID_CARD_PAD,
+                row as f32 * pitch + GRID_CARD_PAD,
+            );
+            let cover = egui::Rect::from_min_size(min, egui::vec2(side, side));
+            let line = egui::Rect::from_min_size(min + egui::vec2(0.0, side + 9.0), egui::vec2(side * 0.7, 10.0));
+            painter.rect_filled(cover, egui::CornerRadius::same(theme::RADIUS_SM), theme::SURFACE);
+            painter.rect_filled(line, egui::CornerRadius::same(4), theme::SURFACE);
+        }
+    }
 }
 
 pub fn run_gui(env_token: Option<String>, env_ua: Option<String>, single_instance_listener: Option<std::net::TcpListener>) -> eframe::Result<()> {
@@ -1093,7 +1182,7 @@ pub fn run_gui(env_token: Option<String>, env_ua: Option<String>, single_instanc
             let client = api::build_client(&client_ua).unwrap_or_else(|_| reqwest::blocking::Client::new());
             crate::player::spawn_player_worker(client, cmd_rx, evt_tx, ctx.clone());
             let app = GuiAppImpl::new(
-                cmd_tx, evt_rx, ui_evt_tx.clone(), ui_evt_rx, token, ua, from_saved, ctx.clone(),
+                (cmd_tx, evt_rx), (ui_evt_tx.clone(), ui_evt_rx), token, ua, from_saved, ctx.clone(),
             );
             if let Some(listener) = single_instance_listener {
                 spawn_single_instance_listener(listener, ui_evt_tx, ctx);
@@ -1249,7 +1338,8 @@ struct GuiAppImpl {
     recent_resolve_done: bool,
     recent_click_inflight: Option<TrackId>,
     recent_unavailable: HashSet<TrackId>,
-    rec_target: Option<TrackId>,
+    rec_target: Option<(TrackId, String)>,
+    focus_field: bool,
 
     queue: Vec<Track>,
     queue_source: QueueSource,
@@ -1311,7 +1401,7 @@ struct GuiAppImpl {
     cjk_font_loaded: bool,
     indic_font_loaded: bool,
     cover_cache: covers::CoverCache,
-    cover_tx: Sender<String>,
+    cover_tx: Sender<(String, u32)>,
     cover_seq: u64,
 }
 
@@ -1322,10 +1412,8 @@ fn make_tray_icon() -> anyhow::Result<TrayIconImage> {
 
 impl GuiAppImpl {
     fn new(
-        cmd_tx: Sender<PlayerCmd>,
-        evt_rx: Receiver<PlayerEvent>,
-        ui_evt_tx: Sender<UiEvent>,
-        ui_evt_rx: Receiver<UiEvent>,
+        (cmd_tx, evt_rx): (Sender<PlayerCmd>, Receiver<PlayerEvent>),
+        (ui_evt_tx, ui_evt_rx): (Sender<UiEvent>, Receiver<UiEvent>),
         token: Option<String>,
         ua: Option<String>,
         using_saved_credentials: bool,
@@ -1336,7 +1424,7 @@ impl GuiAppImpl {
         let ua_val = ua.unwrap_or_else(|| DEFAULT_ANDROID_UA.to_string());
         let volume = storage::load_volume().clamp(0.0, 1.0);
         let shuffle = storage::load_shuffle();
-        let (cover_tx, cover_rx) = std::sync::mpsc::channel::<String>();
+        let (cover_tx, cover_rx) = std::sync::mpsc::channel::<(String, u32)>();
         let cover_rx = Arc::new(Mutex::new(cover_rx));
         for _ in 0..2 {
             let cover_rx = cover_rx.clone();
@@ -1346,14 +1434,14 @@ impl GuiAppImpl {
             std::thread::spawn(move || {
                 let Some(client) = covers::build_client(&cover_ua) else { return; };
                 loop {
-                    let url = match cover_rx.lock() {
+                    let (url, max_dim) = match cover_rx.lock() {
                         Ok(guard) => match guard.recv() {
-                            Ok(url) => url,
+                            Ok(job) => job,
                             Err(_) => break,
                         },
                         Err(_) => break,
                     };
-                    let result = covers::load_cover(&client, &url);
+                    let result = covers::load_cover(&client, &url, max_dim);
                     match result {
                         Some((image, dominant_color)) => {
                             let _ = cover_events.send(UiEvent::CoverLoaded { url, image: Some(image), dominant_color });
@@ -1420,6 +1508,7 @@ impl GuiAppImpl {
             recent_click_inflight: None,
             recent_unavailable: HashSet::new(),
             rec_target: None,
+            focus_field: false,
 
             queue: Vec::new(),
             queue_source: QueueSource::MyMusic,
@@ -1462,7 +1551,7 @@ impl GuiAppImpl {
                 owner_id: t.owner_id,
                 id: t.audio_id,
                 access_key: t.access_key,
-                audio_streams: None,
+                fallback_url: None,
                 cover_small: None,
                 cover_medium: None,
             }),
@@ -1565,14 +1654,14 @@ impl GuiAppImpl {
         }
     }
     fn request_tracks_load(&mut self) {
-        if self.loading_tracks { return; }
+        if self.loading_tracks || status_is_error(&self.my_status) { return; }
         let need_more = match self.tracks_count {
             Some(c) => (self.next_offset as u64) < c,
             None => true,
         };
         if !need_more { return; }
         self.loading_tracks = true;
-        self.my_status = "\u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{043A}\u{0430}...".to_string();
+        self.my_status.clear();
         let token = self.token.clone();
         let ua = self.ua.clone();
         let offset = self.next_offset;
@@ -1605,14 +1694,14 @@ impl GuiAppImpl {
     }
 
     fn request_playlists_load(&mut self) {
-        if self.loading_playlists { return; }
+        if self.loading_playlists || status_is_error(&self.playlists_status) { return; }
         let need_more = match self.playlists_count {
             Some(c) => (self.playlists_offset as u64) < c,
             None => true,
         };
         if !need_more { return; }
         self.loading_playlists = true;
-        self.playlists_status = "\u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{043A}\u{0430}...".to_string();
+        self.playlists_status.clear();
         let token = self.token.clone();
         let ua = self.ua.clone();
         let offset = self.playlists_offset;
@@ -1662,14 +1751,14 @@ impl GuiAppImpl {
     fn request_playlist_tracks_load(&mut self) {
         let Some(pidx) = self.selected_playlist else { return; };
         let Some(pl) = self.playlists.get(pidx).cloned() else { return; };
-        if self.loading_playlist_tracks { return; }
+        if self.loading_playlist_tracks || status_is_error(&self.playlist_status) { return; }
         let need_more = match self.playlist_tracks_count {
             Some(c) => (self.playlist_tracks_offset as u64) < c,
             None => true,
         };
         if !need_more { return; }
         self.loading_playlist_tracks = true;
-        self.playlist_status = "\u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{043A}\u{0430}...".to_string();
+        self.playlist_status.clear();
         let token = self.token.clone();
         let ua = self.ua.clone();
         let offset = self.playlist_tracks_offset;
@@ -1717,7 +1806,7 @@ impl GuiAppImpl {
         self.search_status.clear();
         self.search_request_id = self.search_request_id.wrapping_add(1);
         if q.is_empty() {
-            self.search_status = "\u{043F}\u{0443}\u{0441}\u{0442}\u{043E}\u{0439} \u{0437}\u{0430}\u{043F}\u{0440}\u{043E}\u{0441}".to_string();
+            self.search_status = EMPTY_SEARCH_IDLE_SUB.to_string();
             return;
         }
         self.request_search_load();
@@ -1725,14 +1814,14 @@ impl GuiAppImpl {
 
     fn request_search_load(&mut self) {
         if self.search_query.trim().is_empty() { return; }
-        if self.loading_search { return; }
+        if self.loading_search || status_is_error(&self.search_status) { return; }
         let need_more = match self.search_count {
             Some(c) => (self.search_offset as u64) < c,
             None => true,
         };
         if !need_more { return; }
         self.loading_search = true;
-        self.search_status = "\u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{043A}\u{0430}...".to_string();
+        self.search_status.clear();
         let token = self.token.clone();
         let ua = self.ua.clone();
         let offset = self.search_offset;
@@ -1770,13 +1859,13 @@ impl GuiAppImpl {
         if self.rec_loading { return; }
         if !replace && self.rec_no_more { return; }
         self.rec_loading = true;
-        self.rec_status = "\u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{043A}\u{0430}...".to_string();
+        self.rec_status.clear();
         self.rec_request_id = self.rec_request_id.wrapping_add(1);
         if replace {
             self.rec_no_more = false;
         }
         let request_id = self.rec_request_id;
-        let target = self.rec_target.map(|t| format!("{}_{}", t.owner_id, t.id));
+        let target = self.rec_target.as_ref().map(|(t, _)| format!("{}_{}", t.owner_id, t.id));
         let token = self.token.clone();
         let ua = self.ua.clone();
         let tx = self.ui_evt_tx.clone();
@@ -1804,8 +1893,8 @@ impl GuiAppImpl {
         });
     }
 
-    fn open_similar_tracks(&mut self, target: TrackId) {
-        self.rec_target = Some(target);
+    fn open_similar_tracks(&mut self, target: TrackId, caption: String) {
+        self.rec_target = Some((target, caption));
         self.active_tab = Tab::Recommendations;
         self.rec_tracks.clear();
         self.rec_loaded_once = false;
@@ -1818,7 +1907,12 @@ impl GuiAppImpl {
     }
 
     fn request_generic_recommendations(&mut self) {
-        self.rec_target = None;
+        if self.rec_target.take().is_some() {
+            self.rec_tracks.clear();
+            self.rec_loading = false;
+            self.rec_waiting_next = false;
+            self.rec_empty_retries = 0;
+        }
         self.request_recommendations(true);
     }
 
@@ -2052,14 +2146,7 @@ fn set_queue_for_my_music(&mut self) {
     }
 
     fn play_from_list(&mut self, source: QueueSource, index: usize) {
-        let tracks = match source {
-            QueueSource::MyMusic => self.tracks.clone(),
-            QueueSource::Playlist => self.playlist_tracks.clone(),
-            QueueSource::Search => self.search_tracks.clone(),
-            QueueSource::Recommendations => self.rec_tracks.clone(),
-            QueueSource::Recent => self.recent_tracks.clone(),
-        };
-        let Some(track) = tracks.get(index).cloned() else { return; };
+        let Some(track) = self.list_track(source, index).cloned() else { return; };
         if !track.is_playable() {
             if source == QueueSource::Recent { self.request_recent_click_resolve(TrackId::from_track(&track)); }
             return;
@@ -2419,12 +2506,7 @@ fn set_queue_for_my_music(&mut self) {
     fn refresh_my_filter_cache(&mut self) {
         let query = self.my_filter.trim();
         if self.my_filter_cache_key.0 == self.tracks_version && self.my_filter_cache_key.1 == query { return; }
-        let q = query.to_lowercase();
-        self.my_filter_cache = self.tracks.iter().enumerate().filter(|(_, t)| {
-            if q.is_empty() { return true; }
-            let hay = format!("{} - {}", t.artist, t.title).to_lowercase();
-            hay.contains(&q)
-        }).map(|(i, _)| i).collect();
+        self.my_filter_cache = filter_indices(&self.tracks, query);
         self.my_filter_cache_key = (self.tracks_version, query.to_string());
     }
 
@@ -2606,7 +2688,7 @@ fn set_queue_for_my_music(&mut self) {
         let Some(saved) = self.restored_track.clone() else { return; };
         if !self.logged_in || self.token.trim().is_empty() { return; }
         self.restored_track_pending = true;
-        self.status = "\u{0437}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{043A}\u{0430}...".to_string();
+        self.status = "\u{0417}\u{0430}\u{0433}\u{0440}\u{0443}\u{0437}\u{043A}\u{0430}\u{2026}".to_string();
         self.status_expires_at = None;
         let token = self.token.clone();
         let ua = self.ua.clone();
@@ -2676,6 +2758,24 @@ fn set_queue_for_my_music(&mut self) {
     }
 
     fn handle_keyboard(&mut self, ctx: &egui::Context) {
+        let (find, escape) = ctx.input(|i| (
+            i.modifiers.command && i.key_pressed(egui::Key::F),
+            i.key_pressed(egui::Key::Escape),
+        ));
+        if find && self.logged_in && matches!(self.active_tab, Tab::MyMusic | Tab::Search) {
+            self.focus_field = true;
+        }
+        if escape && !egui::Popup::is_any_open(ctx) {
+            match self.active_tab {
+                Tab::MyMusic if !self.my_filter.is_empty() => self.clear_my_filter(),
+                Tab::Playlists if self.selected_playlist.is_some() => {
+                    self.selected_playlist = None;
+                    self.selected_index = None;
+                }
+                Tab::Search => self.search_input.clear(),
+                _ => {}
+            }
+        }
         let wants_keyboard = ctx.egui_wants_keyboard_input();
         if wants_keyboard {
             return;
@@ -2684,14 +2784,12 @@ fn set_queue_for_my_music(&mut self) {
         let mut pause_resume = false;
         let mut seek_delta = None;
         let mut m_pressed = false;
-        let mut escape = false;
         ctx.input_mut(|i| {
             if i.consume_key(egui::Modifiers::NONE, egui::Key::Enter) { play_selected = true; }
             if i.consume_key(egui::Modifiers::NONE, egui::Key::Space) { pause_resume = true; }
             if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowRight) { seek_delta = Some(5); }
             if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowLeft) { seek_delta = Some(-5); }
             m_pressed = i.key_pressed(egui::Key::M) && i.modifiers == egui::Modifiers::NONE;
-            if i.consume_key(egui::Modifiers::NONE, egui::Key::Escape) { escape = true; }
         });
         let mute_toggle = should_toggle_mute(m_pressed, wants_keyboard);
         if play_selected
@@ -2703,10 +2801,6 @@ fn set_queue_for_my_music(&mut self) {
         }
         if mute_toggle {
             self.toggle_mute();
-        }
-        if escape && self.selected_playlist.is_some() {
-            self.selected_playlist = None;
-            self.selected_index = None;
         }
         if let Some(delta) = seek_delta {
             let target = self.now_playing.as_ref().and_then(|np| {
@@ -2759,7 +2853,7 @@ fn set_queue_for_my_music(&mut self) {
         }
         if added == 0 {
             self.rec_no_more = true;
-            self.rec_status = "\u{0431}\u{043E}\u{043B}\u{044C}\u{0448}\u{0435} \u{043D}\u{0435}\u{0442}".to_string();
+            self.rec_status = "\u{0411}\u{043E}\u{043B}\u{044C}\u{0448}\u{0435} \u{043D}\u{0435}\u{0442} \u{0440}\u{0435}\u{043A}\u{043E}\u{043C}\u{0435}\u{043D}\u{0434}\u{0430}\u{0446}\u{0438}\u{0439}".to_string();
         } else {
             self.rec_status.clear();
         }
@@ -2842,6 +2936,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                         }
                         self.tracks_version += 1;
                         if let Some(c) = count { self.tracks_count = Some(c); }
+                        if no_progress { self.tracks_count = Some(self.next_offset as u64); }
                         self.loading_tracks = false;
                         self.my_status.clear();
                         if no_progress || self.next_offset == old_offset {
@@ -2878,6 +2973,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                             self.playlists.extend(items);
                         }
                         if let Some(c) = count { self.playlists_count = Some(c); }
+                        if added == 0 { self.playlists_count = Some(self.playlists_offset as u64); }
                         self.loading_playlists = false;
                         self.playlists_status.clear();
                         if offset == 0 {
@@ -2888,9 +2984,11 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 UiEvent::PlaylistTracksLoaded { playlist_id, owner_id, offset, count, items } => {
                     let current = self.selected_playlist.and_then(|i| self.playlists.get(i)).map(|p| (p.owner_id, p.id));
                     if current == Some((owner_id, playlist_id)) && offset == self.playlist_tracks_offset {
-                        self.playlist_tracks_offset += items.len();
+                        let added = items.len();
+                        self.playlist_tracks_offset += added;
                         self.playlist_tracks.extend(items);
                         if let Some(c) = count { self.playlist_tracks_count = Some(c); }
+                        if added == 0 { self.playlist_tracks_count = Some(self.playlist_tracks_offset as u64); }
                         self.loading_playlist_tracks = false;
                         self.playlist_status.clear();
                         if self.queue_source == QueueSource::Playlist && self.queue_playlist == Some((owner_id, playlist_id)) {
@@ -2900,9 +2998,11 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 }
                 UiEvent::SearchLoaded { query, request_id, offset, count, items } => {
                     if request_id == self.search_request_id && query == self.search_query && offset == self.search_offset {
-                        self.search_offset += items.len();
+                        let added = items.len();
+                        self.search_offset += added;
                         self.search_tracks.extend(items);
                         if let Some(c) = count { self.search_count = Some(c); }
+                        if added == 0 { self.search_count = Some(self.search_offset as u64); }
                         self.loading_search = false;
                         self.search_status.clear();
                         if self.queue_source == QueueSource::Search && self.queue_search_query.as_deref() == Some(self.search_query.as_str()) {
@@ -2945,7 +3045,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     if self.using_saved_credentials && auth {
                         self.logout_to_login(Some(TOKEN_EXPIRED_TEXT.to_string()));
                     } else {
-                        self.rec_status = msg;
+                        self.rec_status = action_error_text(LIST_LOAD_FAILED_TEXT, &msg);
                     }
                 }
                 UiEvent::CoverLoaded { url, image, dominant_color } => {
@@ -3095,9 +3195,9 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     if self.using_saved_credentials && auth {
                         self.logout_to_login(Some(TOKEN_EXPIRED_TEXT.to_string()));
                     } else {
-                        self.add_states.insert(track_id, AddState::Error(msg.clone()));
-                        self.status = msg;
-                        self.status_expires_at = None;
+                        let text = action_error_text(ADD_FAILED_TEXT, &msg);
+                        self.add_states.insert(track_id, AddState::Error(text.clone()));
+                        self.set_transient_status(text, 6);
                     }
                 }
                 UiEvent::DeleteDone { track_id } => {
@@ -3111,8 +3211,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     if self.using_saved_credentials && auth {
                         self.logout_to_login(Some(TOKEN_EXPIRED_TEXT.to_string()));
                     } else {
-                        self.status = msg;
-                        self.status_expires_at = None;
+                        self.set_transient_status(action_error_text(DELETE_FAILED_TEXT, &msg), 6);
                     }
                 }
                 UiEvent::MyUserId(id) => {
@@ -3121,35 +3220,34 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     self.my_user_id_failed = false;
                 }
                 UiEvent::LoadError { source, msg, auth } => {
-                    if source == LoadErrorSource::UserId {
-                        self.my_user_id_pending = false;
-                        self.my_user_id_failed = true;
-                        crate::log_status_error(&msg);
+                    crate::log_status_error(&msg);
+                    if source != LoadErrorSource::UserId && self.using_saved_credentials && auth {
+                        self.logout_to_login(Some(TOKEN_EXPIRED_TEXT.to_string()));
                         continue;
                     }
-                    crate::log_status_error(&msg);
-                    let tracks_error = source == LoadErrorSource::Tracks;
-                    self.loading_tracks = false;
-                    self.loading_playlists = false;
-                    self.loading_playlist_tracks = false;
-                    self.loading_search = false;
-                    if tracks_error {
-                        self.filter_autoload_stopped = true;
-                    }
-                    if self.using_saved_credentials && auth {
-                        self.logout_to_login(Some(TOKEN_EXPIRED_TEXT.to_string()));
-                    } else if tracks_error || !self.my_filter.trim().is_empty() {
-                        self.status = FILTER_AUTOLOAD_ERROR_TEXT.to_string();
-                        self.status_expires_at = None;
-                        if self.active_tab == Tab::MyMusic { self.my_status = FILTER_AUTOLOAD_ERROR_TEXT.to_string(); }
-                    } else {
-                        self.status = msg.clone();
-                        self.status_expires_at = None;
-                        if self.active_tab == Tab::MyMusic { self.my_status = msg.clone(); }
-                        if self.active_tab == Tab::Playlists {
-                            if self.selected_playlist.is_some() { self.playlist_status = msg.clone(); } else { self.playlists_status = msg.clone(); }
+                    let text = action_error_text(LIST_LOAD_FAILED_TEXT, &msg);
+                    match source {
+                        LoadErrorSource::UserId => {
+                            self.my_user_id_pending = false;
+                            self.my_user_id_failed = true;
                         }
-                        if self.active_tab == Tab::Search { self.search_status = msg; }
+                        LoadErrorSource::Tracks => {
+                            self.loading_tracks = false;
+                            self.filter_autoload_stopped = true;
+                            self.my_status = if self.my_filter.trim().is_empty() { text } else { FILTER_AUTOLOAD_ERROR_TEXT.to_string() };
+                        }
+                        LoadErrorSource::Playlists => {
+                            self.loading_playlists = false;
+                            self.playlists_status = text;
+                        }
+                        LoadErrorSource::PlaylistTracks => {
+                            self.loading_playlist_tracks = false;
+                            self.playlist_status = text;
+                        }
+                        LoadErrorSource::Search => {
+                            self.loading_search = false;
+                            self.search_status = text;
+                        }
                     }
                 }
             }
@@ -3200,7 +3298,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                         let t = self.queue.iter().find(|t| TrackId::from_track(t) == tid).cloned()
                             .or_else(|| self.tracks.iter().find(|t| TrackId::from_track(t) == tid).cloned())
                             .or_else(|| self.restored_track.clone().filter(|t| TrackId::from_track(t) == tid));
-                        let save_t = t.unwrap_or_else(|| Track { artist: artist.clone(), title: title.clone(), duration_secs, url: None, owner_id: tid.owner_id, id: tid.id, access_key: None, audio_streams: None, cover_small: None, cover_medium: None });
+                        let save_t = t.unwrap_or_else(|| Track { artist: artist.clone(), title: title.clone(), duration_secs, url: None, owner_id: tid.owner_id, id: tid.id, access_key: None, fallback_url: None, cover_small: None, cover_medium: None });
                         self.restored_track = Some(save_t.clone());
                         self.save_last_played_track(&save_t);
                     }
@@ -3282,6 +3380,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             self.tracks_count = None;
             self.next_offset = 0;
             self.filter_autoload_stopped = false;
+            self.my_status.clear();
             self.using_saved_credentials = false;
             self.credentials_saved = false;
             self.request_tracks_load();
@@ -3431,17 +3530,21 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         }
     }
 
-    fn status_line(&mut self, ui: &mut egui::Ui, text: &str, is_error: bool) {
-        let display = friendly_status(text);
+    fn status_line(&mut self, ui: &mut egui::Ui, text: &str, is_error: bool) -> bool {
+        let mut display = friendly_status(text);
         if display.is_empty() {
-            return;
+            return false;
+        }
+        if is_error {
+            display = format!("{display} \u{2014} {RETRY_LABEL}");
         }
         self.ensure_cjk_font(ui.ctx(), &display);
         let font = egui::FontId::proportional(11.5);
         let avail = ui.available_width().max(1.0);
         let text_w = measure_label_width(ui, &display, font.clone());
         let w = (text_w + 34.0).min(avail).max(48.0);
-        let (rect, _) = ui.allocate_exact_size(egui::vec2(w, 24.0), egui::Sense::hover());
+        let sense = if is_error { egui::Sense::click() } else { egui::Sense::hover() };
+        let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 24.0), sense);
         let radius = egui::CornerRadius::same(8);
         let fill = if is_error { theme::warn_alpha(20) } else { theme::SURFACE };
         ui.painter().rect_filled(rect, radius, fill);
@@ -3464,6 +3567,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 .font(font)
                 .color(if is_error { theme::WARN } else { theme::TEXT_SOFT }),
         ).selectable(false).truncate());
+        is_error && resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
     }
 
     fn list_track(&self, source: QueueSource, i: usize) -> Option<&Track> {
@@ -3476,7 +3580,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         }
     }
 
-    fn request_cover(&mut self, url: Option<&str>) {
+    fn request_cover(&mut self, url: Option<&str>, max_dim: u32) {
         let Some(url) = url else { return; };
         let url = url.trim();
         if url.is_empty() || self.window_hidden { return; }
@@ -3484,13 +3588,14 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         let minimized = self.egui_ctx.input(|i| i.viewport().minimized.unwrap_or(false));
         if minimized { return; }
         self.cover_cache.mark_loading(url);
-        let _ = self.cover_tx.send(url.to_string());
+        let _ = self.cover_tx.send((url.to_string(), max_dim));
     }
 
     fn paint_cover(&mut self, ui: &egui::Ui, rect: egui::Rect, url: Option<&str>) {
-        self.request_cover(url);
+        let large = rect.width() >= 56.0;
+        self.request_cover(url, if large { covers::COVER_CARD_DIM } else { covers::COVER_ROW_DIM });
         let texture = url.and_then(|url| self.cover_cache.texture(url));
-        let corner = egui::CornerRadius::same(if rect.width() >= 56.0 { theme::RADIUS_MD } else { theme::RADIUS_SM });
+        let corner = egui::CornerRadius::same(if large { theme::RADIUS_SM } else { 6 });
         if let Some(texture) = texture {
             egui::Image::new(&texture)
                 .fit_to_exact_size(rect.size())
@@ -3498,23 +3603,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 .paint_at(ui, rect);
         } else {
             ui.painter().rect_filled(rect, corner, theme::SURFACE_HIGH);
-            let cx = rect.center().x;
-            let cy = rect.center().y;
-            let s = rect.width().min(rect.height());
-            let note_color = theme::ACCENT_HOVER;
-            let head = egui::pos2(cx - s * 0.08, cy + s * 0.14);
-            let head_r = s * 0.105;
-            ui.painter().circle_filled(head, head_r, note_color);
-            let stem_x = head.x + head_r - 0.8;
-            let stem_top = cy - s * 0.20;
-            ui.painter().line_segment(
-                [egui::pos2(stem_x, head.y), egui::pos2(stem_x, stem_top)],
-                egui::Stroke::new(2.0, note_color),
-            );
-            ui.painter().line_segment(
-                [egui::pos2(stem_x, stem_top), egui::pos2(stem_x + s * 0.16, stem_top + s * 0.07)],
-                egui::Stroke::new(3.0, note_color),
-            );
+            draw_note(ui.painter(), rect, theme::FAINT);
         }
     }
 
@@ -3530,6 +3619,40 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 && t.cover_medium.is_some() { return t.cover_medium.as_deref(); }
         }
         self.restored_track.as_ref().and_then(|t| t.cover_medium.as_deref())
+    }
+
+    fn render_playlist_card(&mut self, ui: &mut egui::Ui, i: usize, card: egui::Rect) {
+        let Some(playlist) = self.playlists.get(i) else { return; };
+        let title = playlist.title.clone();
+        let cover = playlist.cover_medium.clone();
+        let count = playlist.count;
+        let resp = ui.interact(card, ui.make_persistent_id(("playlist.card", i)), egui::Sense::click());
+        if resp.hovered() || resp.has_focus() {
+            ui.painter().rect_filled(card, egui::CornerRadius::same(theme::RADIUS_MD), theme::ROW_HOVER);
+        }
+        self.ensure_cjk_font(ui.ctx(), &title);
+        let side = card.width() - GRID_CARD_PAD * 2.0;
+        let cover_rect = egui::Rect::from_min_size(card.min + egui::vec2(GRID_CARD_PAD, GRID_CARD_PAD), egui::vec2(side, side));
+        self.paint_cover(ui, cover_rect, cover.as_deref());
+        let mut job = egui::text::LayoutJob::simple(title.clone(), theme::semibold_font(13.0), theme::TEXT, side);
+        job.wrap.max_rows = 2;
+        let galley = ui.painter().layout_job(job);
+        let text_pos = egui::pos2(cover_rect.min.x, cover_rect.max.y + 5.0);
+        let count_y = text_pos.y + galley.size().y + 1.0;
+        ui.painter().galley(text_pos, galley, theme::TEXT);
+        if let Some(count) = count {
+            ui.painter().text(
+                egui::pos2(text_pos.x, count_y),
+                egui::Align2::LEFT_TOP,
+                format!("{} {}", count, tracks_word(count)),
+                egui::FontId::proportional(12.0),
+                theme::MUTED,
+            );
+        }
+        let resp = resp
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_ui(|ui| { ui.label(title.as_str()); });
+        if resp.clicked() { self.open_playlist(i); }
     }
 
     fn render_track_row(&mut self, ui: &mut egui::Ui, i: usize, width: f32, row_h: f32, source: QueueSource, playing_in_this_list: bool) {
@@ -3561,10 +3684,10 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
 
         let index_rect = egui::Rect::from_min_max(
             egui::pos2(card_rect.min.x, card_rect.min.y),
-            egui::pos2(card_rect.min.x + 20.0, card_rect.max.y),
+            egui::pos2(card_rect.min.x + ROW_INDEX_W, card_rect.max.y),
         );
         let cover_size = 40.0;
-        let cover_left = card_rect.min.x + 24.0;
+        let cover_left = card_rect.min.x + ROW_COVER_LEFT;
         let cover_rect = egui::Rect::from_center_size(
             egui::pos2(cover_left + cover_size * 0.5, card_rect.center().y),
             egui::vec2(cover_size, cover_size),
@@ -3580,18 +3703,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             egui::vec2(action_w, card_rect.height()),
         );
         let text_min_x = cover_rect.max.x + 8.0;
-        let badge_font = egui::FontId::proportional(10.5);
-        let show_badge = !playable && !(self.recent_resolving && source == QueueSource::Recent);
-        let badge_rect = if !show_badge {
-            egui::Rect::NOTHING
-        } else {
-            let badge_w = measure_label_width(ui, UNAVAILABLE_BADGE, badge_font.clone()) + 16.0;
-            egui::Rect::from_center_size(
-                egui::pos2(action_rect.min.x - 8.0 - badge_w * 0.5, card_rect.center().y),
-                egui::vec2(badge_w, 20.0),
-            )
-        };
-        let text_right = if !show_badge { action_rect.min.x - 8.0 } else { badge_rect.min.x - 8.0 };
+        let text_right = action_rect.min.x - 8.0;
         let text_h = 38.0;
         let text_rect = egui::Rect::from_min_size(
             egui::pos2(text_min_x, card_rect.center().y - text_h * 0.5),
@@ -3601,20 +3713,8 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         self.paint_cover(ui, cover_rect, cover_url.as_deref());
         self.ensure_cjk_font(ui.ctx(), &title_text);
         self.ensure_cjk_font(ui.ctx(), &artist_text);
-        if show_badge {
-            ui.painter().rect_stroke(
-                badge_rect,
-                egui::CornerRadius::same(6),
-                egui::Stroke::new(1.0, theme::BORDER),
-                egui::StrokeKind::Inside,
-            );
-            ui.painter().text(
-                badge_rect.center(),
-                egui::Align2::CENTER_CENTER,
-                UNAVAILABLE_BADGE,
-                badge_font,
-                theme::MUTED,
-            );
+        if !playable {
+            ui.painter().rect_filled(cover_rect, egui::CornerRadius::same(6), theme::BG.gamma_multiply(0.6));
         }
 
         let paused = self.now_playing.as_ref().map(|np| np.paused).unwrap_or(false);
@@ -3635,11 +3735,16 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         let artist_color = if !playable { dim } else if is_playing { theme::TEXT_SOFT } else { theme::MUTED };
         let mut text_ui = ui.new_child(egui::UiBuilder::new().max_rect(text_rect).layout(egui::Layout::top_down(egui::Align::LEFT)));
         text_ui.spacing_mut().item_spacing.y = 1.0;
-        let full_tip = format!("{} \u{2014} {}", artist_text, title_text);
+        let full_tip = |ui: &mut egui::Ui| {
+            if let Some(t) = self.list_track(source, i) {
+                ui.set_max_width(ui.spacing().tooltip_width);
+                ui.label(track_caption(&t.artist, &t.title));
+            }
+        };
         text_ui.add(egui::Label::new(egui::RichText::new(title_text).font(theme::semibold_font(14.0)).color(title_color)).selectable(false).truncate())
-            .on_hover_text(full_tip.clone());
+            .on_hover_ui(full_tip);
         text_ui.add(egui::Label::new(egui::RichText::new(artist_text).size(13.0).color(artist_color)).selectable(false).truncate())
-            .on_hover_text(full_tip);
+            .on_hover_ui(full_tip);
 
         let mut duration_ui = ui.new_child(egui::UiBuilder::new().max_rect(duration_rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
         duration_ui.set_min_height(card_rect.height());
@@ -3660,15 +3765,25 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             resp.clone().on_hover_text(UNAVAILABLE_TOOLTIP);
         }
         resp.context_menu(|ui| {
-            if ui.button(SIMILAR_TRACKS_MENU).clicked() {
-                self.open_similar_tracks(tid);
-                ui.close();
-            }
-            if is_current && ui.button(SAVE_MP3_MENU).clicked() {
-                self.save_current_track();
-                ui.close();
-            }
+            let caption = self.list_track(source, i).map(|t| track_caption(&t.artist, &t.title)).unwrap_or_default();
+            self.track_menu(ui, tid, caption, is_current);
         });
+    }
+
+    fn track_menu(&mut self, ui: &mut egui::Ui, tid: TrackId, caption: String, is_current: bool) {
+        if ui.button(SIMILAR_TRACKS_MENU).clicked() {
+            self.open_similar_tracks(tid, caption.clone());
+            ui.close();
+        }
+        if ui.button(COPY_TITLE_MENU).clicked() {
+            ui.ctx().copy_text(caption);
+            self.set_transient_status(TITLE_COPIED_TEXT, 2);
+            ui.close();
+        }
+        if is_current && ui.button(SAVE_MP3_MENU).clicked() {
+            self.save_current_track();
+            ui.close();
+        }
     }
 
     fn render_track_action(&mut self, ui: &mut egui::Ui, source: QueueSource, i: usize, tid: &TrackId, row_resp: &egui::Response, visible: bool) -> bool {
@@ -3983,31 +4098,15 @@ impl eframe::App for GuiAppImpl {
                 let dur = self.now_playing.as_ref().and_then(|np| np.duration_secs).unwrap_or(pos.max(1));
                 let shown_pos = self.seek_drag.unwrap_or(pos).min(dur.max(1));
                 let fraction = if has_duration { shown_pos as f32 / dur.max(1) as f32 } else { 0.0 };
-                let cx = content.center().x;
-                let cover_size = 62.0;
-                let cover_cy = top_y + 39.0;
-                let text_cy = top_y + 34.0;
-                let btn_cy = top_y + 77.0;
-                let volume_cy = top_y + 27.0;
-                let progress_y = top_y + 114.0;
+                let layout = player_layout(content);
+                let (cx, btn_cy) = (layout.buttons.x, layout.buttons.y);
+                let progress_rect = layout.seek;
+                let progress_y = progress_rect.center().y;
+                let speaker_rect = layout.speaker;
+                let vol_bar_rect = layout.volume;
+                let volume_cy = vol_bar_rect.center().y;
                 let time_font = theme::mono_font(12.5);
-                let time_lane = 44.0;
-                let seek_inset = time_lane + 10.0;
-                let seek_x0 = content.min.x + seek_inset;
-                let seek_x1 = content.max.x - seek_inset;
-                let progress_rect = egui::Rect::from_min_max(
-                    egui::pos2(seek_x0, progress_y - 12.0),
-                    egui::pos2(seek_x1.max(seek_x0 + 40.0), progress_y + 12.0),
-                );
                 let pct_font = theme::mono_font(11.5);
-                let pct_lane = 32.0;
-                let vol_bar_w = 88.0;
-                let vol_bar_right = content.max.x - pct_lane - 8.0;
-                let vol_bar_left = vol_bar_right - vol_bar_w;
-                let speaker_rect = egui::Rect::from_center_size(
-                    egui::pos2(vol_bar_left - 8.0 - 13.0, volume_cy),
-                    egui::vec2(26.0, 26.0),
-                );
                 let seek_resp = ui.interact(progress_rect, ui.make_persistent_id("bottom.seek"), egui::Sense::click_and_drag());
                 let seek_active = has_duration && (seek_resp.hovered() || seek_resp.dragged());
                 let seek_fill = if let Some([r, g, b]) = cover_dom {
@@ -4017,19 +4116,16 @@ impl eframe::App for GuiAppImpl {
                 };
                 paint_bar(
                     ui.painter(),
-                    progress_rect.min.x,
-                    progress_rect.max.x,
-                    progress_y,
+                    egui::Rect::from_center_size(progress_rect.center(), egui::vec2(progress_rect.width(), 4.0)),
                     fraction,
-                    4.0,
                     seek_fill,
                     seek_active,
                 );
                 if seek_active {
                     seek_resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
                 }
-                if seek_resp.hovered() && has_duration
-                    && let Some(pointer) = seek_resp.interact_pointer_pos() {
+                if has_duration
+                    && let Some(pointer) = seek_resp.interact_pointer_pos().or_else(|| seek_resp.hover_pos()) {
                         let t = ((pointer.x - progress_rect.min.x) / progress_rect.width()).clamp(0.0, 1.0);
                         let text = api::format_mm_ss((t * dur.max(1) as f32) as u64);
                         let tip_w = measure_label_width(ui, &text, theme::mono_font(11.0)) + 12.0;
@@ -4073,29 +4169,16 @@ impl eframe::App for GuiAppImpl {
                 let (title, artist, active) = if let Some(np) = &self.now_playing {
                     (np.title.clone(), np.artist.clone(), true)
                 } else if let Some(t) = &self.restored_track {
-                    (
-                        format!("{} - {} (\u{0433}\u{043E}\u{0442}\u{043E}\u{0432})", t.artist, t.title),
-                        String::new(),
-                        false,
-                    )
+                    (t.title.clone(), t.artist.clone(), false)
                 } else {
                     (NOTHING_PLAYING_TEXT.to_string(), String::new(), false)
                 };
                 self.ensure_cjk_font(ui.ctx(), &title);
                 self.ensure_cjk_font(ui.ctx(), &artist);
-                let cover_rect = egui::Rect::from_center_size(
-                    egui::pos2(content.min.x + cover_size * 0.5, cover_cy),
-                    egui::vec2(cover_size, cover_size),
-                );
+                let cover_rect = layout.cover;
+                let text_rect = layout.text;
                 let current_cover = self.current_cover_medium().map(str::to_owned);
                 self.paint_cover(ui, cover_rect, current_cover.as_deref());
-                let text_left = cover_rect.max.x + 12.0;
-                let text_right = (speaker_rect.min.x - 12.0).max(text_left + 48.0);
-                let text_h = 40.0;
-                let text_rect = egui::Rect::from_min_max(
-                    egui::pos2(text_left, text_cy - text_h * 0.5),
-                    egui::pos2(text_right, text_cy + text_h * 0.5),
-                );
                 let mut left_ui = ui.new_child(egui::UiBuilder::new().max_rect(text_rect).layout(egui::Layout::top_down(egui::Align::LEFT)));
                 left_ui.spacing_mut().item_spacing.y = 2.0;
                 let has_track = self.now_playing.as_ref().map(|np| np.track_id.is_some()).unwrap_or(false);
@@ -4112,8 +4195,15 @@ impl eframe::App for GuiAppImpl {
                     if jump_resp.clicked() {
                         self.jump_to_current_track();
                     }
+                    jump_resp.context_menu(|ui| {
+                        let current = self.now_playing.as_ref()
+                            .and_then(|np| np.track_id.map(|tid| (tid, track_caption(&np.artist, &np.title))));
+                        if let Some((tid, caption)) = current {
+                            self.track_menu(ui, tid, caption, true);
+                        }
+                    });
                 }
-                let full_tip = if artist.is_empty() { title.clone() } else { format!("{} \u{2014} {}", artist, title) };
+                let full_tip = track_caption(&artist, &title);
                 if !title.is_empty() {
                     left_ui.add(
                         egui::Label::new(
@@ -4178,14 +4268,14 @@ impl eframe::App for GuiAppImpl {
                 let cur_text = api::format_mm_ss(shown_pos);
                 let tp = ui.painter();
                 tp.text(
-                    egui::pos2(seek_x0 - 10.0, progress_y),
+                    egui::pos2(progress_rect.min.x - 10.0, progress_y),
                     egui::Align2::RIGHT_CENTER,
                     cur_text,
                     time_font.clone(),
                     theme::TEXT_SOFT,
                 );
                 tp.text(
-                    egui::pos2(seek_x1 + 10.0, progress_y),
+                    egui::pos2(progress_rect.max.x + 10.0, progress_y),
                     egui::Align2::LEFT_CENTER,
                     dur_text,
                     time_font,
@@ -4203,19 +4293,12 @@ impl eframe::App for GuiAppImpl {
                     self.toggle_mute();
                 }
 
-                let vol_bar_rect = egui::Rect::from_center_size(
-                    egui::pos2((vol_bar_left + vol_bar_right) * 0.5, volume_cy),
-                    egui::vec2(vol_bar_w, 20.0),
-                );
                 let vol_resp = ui.interact(vol_bar_rect, ui.make_persistent_id("bottom.volume"), egui::Sense::click_and_drag());
                 let vol_active = vol_resp.hovered() || vol_resp.dragged();
                 paint_bar(
                     ui.painter(),
-                    vol_bar_rect.min.x,
-                    vol_bar_rect.max.x,
-                    volume_cy,
+                    egui::Rect::from_center_size(vol_bar_rect.center(), egui::vec2(vol_bar_rect.width(), 4.0)),
                     self.volume,
-                    if vol_active { 4.0 } else { 2.5 },
                     if vol_active { theme::ACCENT_HOVER } else { theme::ACCENT },
                     vol_active,
                 );
@@ -4241,17 +4324,9 @@ impl eframe::App for GuiAppImpl {
                     theme::MUTED,
                 );
 
-                let mut status_parts: Vec<String> = Vec::new();
-                if !self.hotkey_status.is_empty() {
-                    status_parts.push(self.hotkey_status.clone());
-                }
-                if !self.status.is_empty() {
-                    let status = self.status.clone();
-                    self.ensure_cjk_font(ui.ctx(), &status);
-                    status_parts.push(status);
-                }
-                let status = friendly_status(&status_parts.join(" | "));
+                let status = friendly_status(if self.status.is_empty() { &self.hotkey_status } else { &self.status });
                 if !status.is_empty() {
+                    self.ensure_cjk_font(ui.ctx(), &status);
                     let is_err = status_is_error(&status);
                     let font = egui::FontId::proportional(11.5);
                     let max_w = (content.width() - 32.0).max(120.0);
@@ -4305,22 +4380,7 @@ impl eframe::App for GuiAppImpl {
                 [egui::pos2(top_rect.min.x, top_rect.max.y), egui::pos2(top_rect.max.x, top_rect.max.y)],
                 egui::Stroke::new(1.0, theme::BORDER),
             );
-            let mark_rect = egui::Rect::from_min_size(
-                egui::pos2(top_rect.min.x + 16.0, top_rect.center().y - 10.0),
-                egui::vec2(20.0, 20.0),
-            );
-            draw_brand_mark(ui.painter(), mark_rect);
-            let mut tab_x = mark_rect.max.x + 12.0;
-            if top_rect.width() >= 820.0 {
-                ui.painter().text(
-                    egui::pos2(tab_x - 4.0, top_rect.center().y),
-                    egui::Align2::LEFT_CENTER,
-                    theme::APP_NAME,
-                    theme::semibold_font(13.5),
-                    theme::TEXT_SOFT,
-                );
-                tab_x += 60.0;
-            }
+            let mut tab_x = top_rect.min.x + 4.0;
 
             let tab_font = theme::semibold_font(13.0);
             let tab_y = top_rect.min.y + 6.0;
@@ -4334,7 +4394,7 @@ impl eframe::App for GuiAppImpl {
             ];
             let tabs = [Tab::MyMusic, Tab::Playlists, Tab::Search, Tab::Recommendations, Tab::Recent];
             let tab_widths = *self.tab_widths.get_or_insert_with(|| {
-                std::array::from_fn(|i| measure_label_width(ui, labels[i], tab_font.clone()) + 22.0)
+                std::array::from_fn(|i| measure_label_width(ui, labels[i], tab_font.clone()) + 18.0)
             });
             for ((label, tab), w) in labels.iter().zip(tabs.iter()).zip(tab_widths) {
                 let rect = egui::Rect::from_min_size(egui::pos2(tab_x, tab_y), egui::vec2(w, tab_h));
@@ -4350,19 +4410,7 @@ impl eframe::App for GuiAppImpl {
             let mut check_updates_clicked = false;
             let mut release_page_clicked = false;
             let menu_center_x = top_rect.max.x - 20.0;
-            let mut pill_right = menu_center_x - TOP_MENU_SIZE * 0.5 - 10.0;
-            if self.update_failed {
-                let label = UPDATE_RELEASE_LABEL.to_string();
-                let pill_font = theme::semibold_font(11.0);
-                let pill_w = measure_label_width(ui, &label, pill_font) + 20.0;
-                let pill_center_x = pill_right - pill_w * 0.5;
-                let pill_rect = egui::Rect::from_center_size(
-                    egui::pos2(pill_center_x, top_rect.center().y),
-                    egui::vec2(pill_w, 22.0),
-                );
-                release_page_clicked = ghost_pill_button(ui, pill_rect, "top.release", &label);
-                pill_right -= pill_w + 8.0;
-            }
+            let pill_right = menu_center_x - TOP_MENU_SIZE * 0.5 - 10.0;
             let update_label = if self.update_downloading {
                 Some(UPDATE_DOWNLOADING_TEXT.to_string())
             } else {
@@ -4399,6 +4447,10 @@ impl eframe::App for GuiAppImpl {
                         ui.close();
                         check_updates_clicked = true;
                     }
+                    if self.update_failed && ui.button(UPDATE_RELEASE_LABEL).clicked() {
+                        ui.close();
+                        release_page_clicked = true;
+                    }
                     if ui.button(LOGOUT_LABEL).clicked() {
                         ui.close();
                         logout_clicked = true;
@@ -4422,13 +4474,15 @@ impl eframe::App for GuiAppImpl {
             }
 
             let row_h = TRACK_ROW_HEIGHT;
+            ui.spacing_mut().item_spacing.y = LIST_ROW_GAP;
             self.resolve_pending_jump();
             match self.active_tab {
                 Tab::MyMusic => {
                     let my_status_error = status_is_error(&self.my_status);
                     let my_status = self.my_status.clone();
-                    if !my_status.is_empty() && (!my_status_error || !self.tracks.is_empty()) {
-                        self.status_line(ui, &my_status, my_status_error);
+                    if !my_status.is_empty() && (!my_status_error || !self.tracks.is_empty()) && self.status_line(ui, &my_status, my_status_error) {
+                        self.filter_autoload_stopped = false;
+                        self.my_status.clear();
                     }
                     ui.add_space(6.0);
                     let filter_before = self.my_filter.clone();
@@ -4438,7 +4492,8 @@ impl eframe::App for GuiAppImpl {
                         let field_w = (ui.available_width() - 120.0).max(160.0);
                         let (rect, _) = ui.allocate_exact_size(egui::vec2(field_w, 34.0), egui::Sense::hover());
                         filter_rect = rect;
-                        let _ = styled_search_field(ui, rect, &mut self.my_filter, ui.scope_id().with("vkmusic.filter"), FILTER_HINT);
+                        let resp = styled_search_field(ui, rect, &mut self.my_filter, ui.scope_id().with("vkmusic.filter"), FILTER_HINT);
+                        if std::mem::take(&mut self.focus_field) { resp.request_focus(); }
                     });
                     ui.add_space(4.0);
                     if self.my_filter != filter_before {
@@ -4470,12 +4525,12 @@ impl eframe::App for GuiAppImpl {
                             self.request_tracks_load();
                         }
                     } else if filter_no_matches && !self.loading_tracks && !my_status_error {
-                        draw_empty_state(ui, list_rect, EMPTY_FILTER_MAIN, Some(EMPTY_FILTER_SUB));
+                        draw_empty_state(ui, list_rect, EmptyIcon::Search, EMPTY_FILTER_MAIN, Some(EMPTY_FILTER_SUB));
                     } else if first_page && !my_status_error {
                         if !filter_active && !self.loading_tracks && total > self.tracks.len() { self.request_tracks_load(); }
                         draw_skeleton_rows(ui, list_rect, row_h);
                     } else if library_empty && !self.loading_tracks && !my_status_error {
-                        draw_empty_state(ui, list_rect, EMPTY_MY_MUSIC_MAIN, Some(EMPTY_MY_MUSIC_SUB));
+                        draw_empty_state(ui, list_rect, EmptyIcon::Music, EMPTY_MY_MUSIC_MAIN, Some(EMPTY_MY_MUSIC_SUB));
                     } else {
                         let scroll = self.track_list_scroll(ui, row_h);
                         scroll.show_rows(ui, row_h, total, |ui, range| {
@@ -4501,60 +4556,43 @@ impl eframe::App for GuiAppImpl {
                         let pl_title = self.playlists.get(pidx).map(|p| p.title.clone()).unwrap_or_default();
                         self.ensure_cjk_font(ui.ctx(), &pl_title);
                         let total = self.playlist_tracks_count.unwrap_or(self.playlist_tracks.len() as u64) as usize;
-                        ui.horizontal(|ui| {
-                            ui.add_space(LIST_SIDE_INSET);
-                            let back_font = theme::semibold_font(12.5);
-                            let back_w = measure_label_width(ui, BACK_LABEL, back_font) + 38.0;
-                            let (back_rect, _) = ui.allocate_exact_size(egui::vec2(back_w, 30.0), egui::Sense::hover());
-                            if back_pill_button(ui, back_rect, "playlist.back", BACK_LABEL) {
-                                self.selected_playlist = None;
-                                self.selected_index = None;
-                                return;
-                            }
-                            ui.add_space(8.0);
-                            let count_known = self.playlist_tracks_count.is_some() || !self.playlist_tracks.is_empty();
-                            let count_text = if count_known { format!("{} {}", total, tracks_word(total as u64)) } else { String::new() };
-                            let count_font = egui::FontId::proportional(12.0);
-                            let count_w = if count_known { measure_label_width(ui, &count_text, count_font.clone()) } else { 0.0 };
-                            let title_w = (ui.available_width() - LIST_SIDE_INSET - count_w - 12.0).max(60.0);
-                            ui.allocate_ui_with_layout(
-                                egui::vec2(title_w, 30.0),
-                                egui::Layout::left_to_right(egui::Align::Center),
-                                |ui| {
-                                    ui.add(
-                                        egui::Label::new(
-                                            egui::RichText::new(&pl_title)
-                                                .font(theme::semibold_font(16.0))
-                                                .color(theme::TEXT),
-                                        )
-                                        .selectable(false)
-                                        .truncate(),
-                                    )
-                                    .on_hover_text(&pl_title);
-                                },
+                        ui.add_space(6.0);
+                        let (header, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 60.0), egui::Sense::hover());
+                        let header = header.shrink2(egui::vec2(LIST_SIDE_INSET, 0.0));
+                        let back_w = measure_label_width(ui, BACK_LABEL, theme::semibold_font(12.5)) + 38.0;
+                        let back_rect = egui::Rect::from_min_size(egui::pos2(header.min.x, header.center().y - 15.0), egui::vec2(back_w, 30.0));
+                        let cover_rect = egui::Rect::from_min_size(egui::pos2(back_rect.max.x + 12.0, header.min.y + 2.0), egui::vec2(56.0, 56.0));
+                        let pl_cover = self.playlists.get(pidx).and_then(|p| p.cover_medium.clone());
+                        self.paint_cover(ui, cover_rect, pl_cover.as_deref());
+                        let mut text_ui = ui.new_child(
+                            egui::UiBuilder::new()
+                                .max_rect(header.with_min_x(cover_rect.max.x + 12.0).shrink2(egui::vec2(0.0, 9.0)))
+                                .layout(egui::Layout::top_down(egui::Align::LEFT)),
+                        );
+                        text_ui.add(
+                            egui::Label::new(egui::RichText::new(&pl_title).font(theme::semibold_font(16.0)).color(theme::TEXT))
+                                .selectable(false)
+                                .truncate(),
+                        )
+                        .on_hover_text(&pl_title);
+                        if self.playlist_tracks_count.is_some() || !self.playlist_tracks.is_empty() {
+                            text_ui.add(
+                                egui::Label::new(
+                                    egui::RichText::new(format!("{} {}", total, tracks_word(total as u64))).size(12.0).color(theme::MUTED),
+                                )
+                                .selectable(false),
                             );
-                            ui.allocate_ui_with_layout(
-                                egui::vec2(ui.available_width() - LIST_SIDE_INSET, 30.0),
-                                egui::Layout::right_to_left(egui::Align::Center),
-                                |ui| {
-                                    if count_known {
-                                        ui.add(
-                                            egui::Label::new(
-                                                egui::RichText::new(count_text)
-                                                    .font(count_font)
-                                                    .color(theme::MUTED),
-                                            )
-                                            .selectable(false),
-                                        );
-                                    }
-                                },
-                            );
-                        });
+                        }
+                        if back_pill_button(ui, back_rect, "playlist.back", BACK_LABEL) {
+                            self.selected_playlist = None;
+                            self.selected_index = None;
+                        }
+                        ui.add_space(4.0);
                         if self.selected_playlist.is_some() {
                             let playlist_status_error = status_is_error(&self.playlist_status);
                             let playlist_status = self.playlist_status.clone();
-                            if !playlist_status_error || !self.playlist_tracks.is_empty() {
-                                self.status_line(ui, &playlist_status, playlist_status_error);
+                            if (!playlist_status_error || !self.playlist_tracks.is_empty()) && self.status_line(ui, &playlist_status, playlist_status_error) {
+                                self.playlist_status.clear();
                             }
                             let playing_tid = self.now_playing.as_ref().and_then(|np| np.track_id);
                             let list_rect = ui.available_rect_before_wrap();
@@ -4569,7 +4607,7 @@ impl eframe::App for GuiAppImpl {
                             } else if first_page && !playlist_status_error {
                                 draw_skeleton_rows(ui, list_rect, row_h);
                             } else if total == 0 && self.playlist_tracks_count.is_some() && !playlist_status_error {
-                                draw_empty_state(ui, list_rect, EMPTY_PLAYLIST_TRACKS_MAIN, Some(EMPTY_PLAYLIST_TRACKS_SUB));
+                                draw_empty_state(ui, list_rect, EmptyIcon::Music, EMPTY_PLAYLIST_TRACKS_MAIN, Some(EMPTY_PLAYLIST_TRACKS_SUB));
                             } else {
                                 let scroll = self.track_list_scroll(ui, row_h);
                                 scroll.show_rows(ui, row_h, total, |ui, range| {
@@ -4597,8 +4635,8 @@ impl eframe::App for GuiAppImpl {
                         let playlists_status = self.playlists_status.clone();
                         let total = self.playlists_count.unwrap_or(self.playlists.len() as u64) as usize;
                         let playlists_error_empty = playlists_status_error && self.playlists.is_empty();
-                        if !playlists_error_empty {
-                            self.status_line(ui, &playlists_status, playlists_status_error);
+                        if !playlists_error_empty && self.status_line(ui, &playlists_status, playlists_status_error) {
+                            self.playlists_status.clear();
                         }
                         if !self.playlists.is_empty() {
                             let count_text = format!("{} {}", total, playlists_word(total as u64));
@@ -4617,6 +4655,8 @@ impl eframe::App for GuiAppImpl {
                             });
                         }
                         let list_rect = ui.available_rect_before_wrap();
+                        let grid_w = ui.available_width() - ui.spacing().scroll.allocated_width() - LIST_SIDE_INSET * 2.0;
+                        let (columns, card_w) = playlist_grid(grid_w);
                         let first_page = self.playlists.is_empty()
                             && (self.loading_playlists || self.playlists_count.is_none());
                         if playlists_error_empty {
@@ -4626,74 +4666,28 @@ impl eframe::App for GuiAppImpl {
                                 self.request_playlists_load();
                             }
                         } else if first_page && !playlists_status_error {
-                            draw_skeleton_rows(ui, list_rect, row_h);
+                            draw_skeleton_grid(ui, list_rect, columns, card_w);
                         } else if self.playlists.is_empty() && !self.loading_playlists && !playlists_status_error {
-                            draw_empty_state(ui, list_rect, EMPTY_PLAYLISTS_MAIN, Some(EMPTY_PLAYLISTS_SUB));
+                            draw_empty_state(ui, list_rect, EmptyIcon::Music, EMPTY_PLAYLISTS_MAIN, Some(EMPTY_PLAYLISTS_SUB));
                         } else {
-                            egui::ScrollArea::vertical().auto_shrink([false, false]).show_rows(ui, row_h, total, |ui, range| {
+                            ui.spacing_mut().item_spacing.y = GRID_GAP;
+                            let row_height = card_w - GRID_CARD_PAD + GRID_TEXT_H;
+                            egui::ScrollArea::vertical().id_salt("playlists.grid").auto_shrink([false, false]).show_rows(ui, row_height, total.div_ceil(columns), |ui, range| {
                                 let width = ui.available_width();
-                                for i in range.clone() {
-                                    if i >= self.playlists.len() {
-                                        if !self.loading_playlists { self.request_playlists_load(); }
-                                        continue;
+                                let last = (range.end * columns).min(total);
+                                for row in range {
+                                    let (row_rect, _) = ui.allocate_exact_size(egui::vec2(width, row_height), egui::Sense::hover());
+                                    for column in 0..columns {
+                                        let i = row * columns + column;
+                                        if i >= self.playlists.len() { break; }
+                                        let card = egui::Rect::from_min_size(
+                                            egui::pos2(row_rect.min.x + LIST_SIDE_INSET + column as f32 * (card_w + GRID_GAP), row_rect.min.y),
+                                            egui::vec2(card_w, row_height),
+                                        );
+                                        self.render_playlist_card(ui, i, card);
                                     }
-                                    let pl_title = self.playlists[i].title.clone();
-                                    let pl_cover = self.playlists[i].cover_small.clone();
-                                    let pl_count = self.playlists[i].count;
-                                    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, row_h), egui::Sense::click());
-                                    let card_rect = rect.shrink2(egui::vec2(LIST_SIDE_INSET, 0.0));
-                                    let corner = egui::CornerRadius::same(theme::RADIUS_ROW);
-                                    if resp.hovered() {
-                                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                                        ui.painter().rect_filled(card_rect, corner, theme::ROW_HOVER);
-                                    }
-                                    let cover_size = 40.0;
-                                    let cover_rect = egui::Rect::from_center_size(
-                                        egui::pos2(card_rect.min.x + 24.0 + cover_size * 0.5, card_rect.center().y),
-                                        egui::vec2(cover_size, cover_size),
-                                    );
-                                    self.paint_cover(ui, cover_rect, pl_cover.as_deref());
-                                    self.ensure_cjk_font(ui.ctx(), &pl_title);
-                                    let c = pl_count.unwrap_or(0);
-                                    let count_txt = format!("{} {}", c, tracks_word(c));
-                                    let count_font = egui::FontId::proportional(12.0);
-                                    let count_w = measure_label_width(ui, &count_txt, count_font.clone());
-                                    let count_rect = egui::Rect::from_min_max(
-                                        egui::pos2(card_rect.max.x - 32.0 - count_w, card_rect.min.y),
-                                        egui::pos2(card_rect.max.x - 32.0, card_rect.max.y),
-                                    );
-                                    let title_rect = egui::Rect::from_min_max(
-                                        egui::pos2(cover_rect.max.x + 8.0, card_rect.min.y),
-                                        egui::pos2((count_rect.min.x - 12.0).max(cover_rect.max.x + 20.0), card_rect.max.y),
-                                    );
-                                    let mut title_ui = ui.new_child(egui::UiBuilder::new().max_rect(title_rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
-                                    title_ui.add(
-                                        egui::Label::new(
-                                            egui::RichText::new(&pl_title)
-                                                .font(theme::semibold_font(14.0))
-                                                .color(theme::TEXT),
-                                        )
-                                        .selectable(false)
-                                        .truncate(),
-                                    )
-                                    .on_hover_text(&pl_title);
-                                    let mut count_ui = ui.new_child(egui::UiBuilder::new().max_rect(count_rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
-                                    count_ui.add(
-                                        egui::Label::new(
-                                            egui::RichText::new(count_txt)
-                                                .font(count_font)
-                                                .color(theme::MUTED),
-                                        )
-                                        .selectable(false),
-                                    );
-                                    draw_chevron_right(
-                                        ui.painter(),
-                                        egui::pos2(card_rect.max.x - 17.0, card_rect.center().y),
-                                        if resp.hovered() { theme::TEXT_SOFT } else { theme::MUTED },
-                                    );
-                                    if resp.clicked() { self.open_playlist(i); }
                                 }
-                                if range.end + 10 >= self.playlists.len() && !self.loading_playlists { self.request_playlists_load(); }
+                                if last + columns >= self.playlists.len() && !self.loading_playlists { self.request_playlists_load(); }
                             });
                         }
                         if !self.playlists.is_empty() && self.loading_playlists {
@@ -4709,6 +4703,7 @@ impl eframe::App for GuiAppImpl {
                         let field_w = (ui.available_width() - button_w - 12.0).max(160.0);
                         let (field_rect, _) = ui.allocate_exact_size(egui::vec2(field_w, 34.0), egui::Sense::hover());
                         let resp = styled_search_field(ui, field_rect, &mut self.search_input, ui.scope_id().with("vkmusic.search"), SEARCH_HINT);
+                        if std::mem::take(&mut self.focus_field) { resp.request_focus(); }
                         let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                         let (button_rect, _) = ui.allocate_exact_size(egui::vec2(button_w, 34.0), egui::Sense::hover());
                         let clicked = primary_pill_button(ui, button_rect, "search.find", FIND_LABEL);
@@ -4721,8 +4716,8 @@ impl eframe::App for GuiAppImpl {
                     let total = self.search_count.unwrap_or(self.search_tracks.len() as u64) as usize;
                     let query_empty = self.search_input.trim().is_empty() && self.search_query.trim().is_empty();
                     let search_error_empty = search_status_error && self.search_tracks.is_empty();
-                    if !search_error_empty {
-                        self.status_line(ui, &search_status, search_status_error);
+                    if !search_error_empty && self.status_line(ui, &search_status, search_status_error) {
+                        self.search_status.clear();
                     }
                     if !query_empty && total > 0 && !self.search_tracks.is_empty() && !search_status_error {
                         let found_text = format!("{}{} {}", SEARCH_FOUND_PREFIX, total, tracks_word(total as u64));
@@ -4753,12 +4748,12 @@ impl eframe::App for GuiAppImpl {
                             self.request_search_load();
                         }
                     } else if query_empty && self.search_tracks.is_empty() && !self.loading_search && !search_status_error {
-                        draw_empty_state(ui, list_rect, EMPTY_SEARCH_IDLE_MAIN, Some(EMPTY_SEARCH_IDLE_SUB));
+                        draw_empty_state(ui, list_rect, EmptyIcon::Search, EMPTY_SEARCH_IDLE_MAIN, Some(EMPTY_SEARCH_IDLE_SUB));
                     } else if first_page && !search_status_error {
                         if !self.loading_search && !self.search_query.trim().is_empty() && total > self.search_tracks.len() { self.request_search_load(); }
                         draw_skeleton_rows(ui, list_rect, row_h);
                     } else if no_results {
-                        draw_empty_state(ui, list_rect, EMPTY_SEARCH_NONE_MAIN, Some(EMPTY_SEARCH_NONE_SUB));
+                        draw_empty_state(ui, list_rect, EmptyIcon::Search, EMPTY_SEARCH_NONE_MAIN, Some(EMPTY_SEARCH_NONE_SUB));
                     } else {
                         let scroll = self.track_list_scroll(ui, row_h);
                         scroll.show_rows(ui, row_h, total, |ui, range| {
@@ -4784,41 +4779,55 @@ impl eframe::App for GuiAppImpl {
                         self.request_recommendations(false);
                     }
                     ui.add_space(6.0);
-                    ui.horizontal(|ui| {
-                        ui.add_space(LIST_SIDE_INSET);
-                        let button_font = theme::semibold_font(12.5);
-                        let button_w = measure_label_width(ui, REFRESH_LABEL, button_font.clone()) + 44.0;
-                        let (button_rect, _) = ui.allocate_exact_size(egui::vec2(button_w, 34.0), egui::Sense::hover());
-                        let resp = ui.interact(button_rect, ui.make_persistent_id("rec.refresh"), egui::Sense::click());
-                        let hovered = resp.hovered();
-                        let pressed = resp.is_pointer_button_down_on();
-                        let radius = egui::CornerRadius::same(theme::RADIUS_ROW);
-                        let painter = ui.painter();
-                        let fill = if pressed { theme::ACCENT_DIM } else if hovered { theme::HOVER } else { theme::SURFACE };
-                        painter.rect_filled(button_rect, radius, fill);
-                        painter.rect_stroke(
-                            button_rect,
-                            radius,
-                            egui::Stroke::new(1.0, if hovered || pressed { theme::HAIRLINE } else { theme::BORDER }),
-                            egui::StrokeKind::Inside,
-                        );
-                        let icon_center = egui::pos2(button_rect.min.x + 20.0, button_rect.center().y);
-                        let icon_color = if self.rec_loading || pressed { theme::MUTED } else { theme::ACCENT };
-                        draw_refresh_icon(painter, icon_center, icon_color);
-                        painter.text(
-                            egui::pos2(button_rect.min.x + 33.0, button_rect.center().y),
-                            egui::Align2::LEFT_CENTER,
-                            REFRESH_LABEL,
-                            button_font,
-                            if self.rec_loading { theme::MUTED } else if hovered || pressed { theme::TEXT } else { theme::TEXT_SOFT },
-                        );
-                        if hovered {
-                            resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
-                        }
-                        if resp.clicked() && !self.rec_loading {
-                            self.request_generic_recommendations();
-                        }
-                    });
+                    let similar = self.rec_target.as_ref().map(|(_, caption)| format!("{SIMILAR_TO_PREFIX}{caption}"));
+                    let heading = similar.as_deref().unwrap_or(TAB_RECOMMENDATIONS_LABEL);
+                    let button_label = if similar.is_some() { REC_RESET_LABEL } else { REFRESH_LABEL };
+                    let busy = self.rec_loading && similar.is_none();
+                    self.ensure_cjk_font(ui.ctx(), heading);
+                    let (row, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 34.0), egui::Sense::hover());
+                    let row = row.shrink2(egui::vec2(LIST_SIDE_INSET, 0.0));
+                    let button_font = theme::semibold_font(12.5);
+                    let button_w = measure_label_width(ui, button_label, button_font.clone()) + 44.0;
+                    let button_rect = row.with_min_x(row.max.x - button_w);
+                    let mut heading_ui = ui.new_child(
+                        egui::UiBuilder::new()
+                            .max_rect(row.with_max_x(button_rect.min.x - 12.0))
+                            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+                    );
+                    heading_ui.add(
+                        egui::Label::new(egui::RichText::new(heading).font(theme::semibold_font(16.0)).color(theme::TEXT))
+                            .selectable(false)
+                            .truncate(),
+                    )
+                    .on_hover_text(heading);
+                    let resp = ui.interact(button_rect, ui.make_persistent_id("rec.refresh"), egui::Sense::click());
+                    let hovered = resp.hovered() && !busy;
+                    let painter = ui.painter();
+                    painter.rect_filled(
+                        button_rect,
+                        egui::CornerRadius::same(theme::RADIUS_ROW),
+                        if hovered { theme::HOVER } else { theme::SURFACE },
+                    );
+                    let icon_center = egui::pos2(button_rect.min.x + 20.0, button_rect.center().y);
+                    if similar.is_some() {
+                        draw_clear_cross(painter, icon_center, theme::ACCENT);
+                    } else {
+                        draw_refresh_icon(painter, icon_center, if busy { theme::MUTED } else { theme::ACCENT });
+                    }
+                    painter.text(
+                        egui::pos2(button_rect.min.x + 33.0, button_rect.center().y),
+                        egui::Align2::LEFT_CENTER,
+                        button_label,
+                        button_font,
+                        if busy { theme::MUTED } else if hovered { theme::TEXT } else { theme::TEXT_SOFT },
+                    );
+                    if hovered {
+                        resp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
+                    }
+                    if resp.clicked() && !busy {
+                        self.request_generic_recommendations();
+                    }
+                    ui.add_space(4.0);
                     let rec_no_more_empty = self.rec_no_more
                         && self.rec_tracks.is_empty()
                         && !self.rec_loading
@@ -4826,7 +4835,7 @@ impl eframe::App for GuiAppImpl {
                     let rec_error_empty = rec_status_error && self.rec_tracks.is_empty();
                     if !rec_no_more_empty && !rec_error_empty {
                         let rec_status = self.rec_status.clone();
-                        self.status_line(ui, &rec_status, rec_status_error);
+                        if self.status_line(ui, &rec_status, rec_status_error) { self.rec_status.clear(); }
                     }
                     let playing_tid = self.now_playing.as_ref().and_then(|np| np.track_id);
                     let list_rect = ui.available_rect_before_wrap();
@@ -4835,12 +4844,12 @@ impl eframe::App for GuiAppImpl {
                         if draw_error_state(ui, list_rect, "rec.retry", ERR_REC_MAIN, ERR_RETRY_SUB) {
                             self.rec_loading = false;
                             self.rec_status.clear();
-                            self.request_generic_recommendations();
+                            self.request_recommendations(true);
                         }
                     } else if first_page && !rec_status_error {
                         draw_skeleton_rows(ui, list_rect, row_h);
                     } else if rec_no_more_empty {
-                        draw_empty_state(ui, list_rect, EMPTY_REC_NO_MORE_MAIN, Some(EMPTY_REC_NO_MORE_SUB));
+                        draw_empty_state(ui, list_rect, EmptyIcon::Music, EMPTY_REC_NO_MORE_MAIN, Some(EMPTY_REC_NO_MORE_SUB));
                     } else {
                         let total = self.rec_tracks.len();
                         let scroll = self.track_list_scroll(ui, row_h);
@@ -4850,7 +4859,7 @@ impl eframe::App for GuiAppImpl {
                                 let playing_here = playing_tid == self.rec_tracks.get(i).map(TrackId::from_track);
                                 self.render_track_row(ui, i, width, row_h, QueueSource::Recommendations, playing_here);
                             }
-                            if self.rec_loaded_once && !self.rec_no_more && !self.rec_loading && range.end + 5 >= self.rec_tracks.len() {
+                            if self.rec_loaded_once && !self.rec_no_more && !self.rec_loading && !status_is_error(&self.rec_status) && range.end + 5 >= self.rec_tracks.len() {
                                 self.request_recommendations(false);
                             }
                         });
@@ -4863,7 +4872,7 @@ impl eframe::App for GuiAppImpl {
                     let playing_tid = self.now_playing.as_ref().and_then(|np| np.track_id);
                     let list_rect = ui.available_rect_before_wrap();
                     if self.recent_tracks.is_empty() {
-                        draw_empty_state(ui, list_rect, EMPTY_RECENT_MAIN, None);
+                        draw_empty_state(ui, list_rect, EmptyIcon::Music, EMPTY_RECENT_MAIN, None);
                     } else {
                         let total = self.recent_tracks.len();
                         let scroll = self.track_list_scroll(ui, row_h);
@@ -4885,6 +4894,15 @@ impl eframe::App for GuiAppImpl {
 mod tests {
     use super::*;
 
+    #[test]
+    fn every_load_error_stops_automatic_retry() {
+        for msg in ["captcha needed", "token expired", "timed out", "dns error", "unknown failure"] {
+            assert!(status_is_error(&action_error_text(LIST_LOAD_FAILED_TEXT, msg)), "{msg}");
+        }
+        assert!(!status_is_error(""));
+        assert!(!status_is_error(LOADING_MORE_TEXT));
+    }
+
     fn live_track(id: i64, url: Option<&str>) -> Track {
         Track {
             artist: "A".to_string(),
@@ -4894,7 +4912,7 @@ mod tests {
             owner_id: 1,
             id,
             access_key: None,
-            audio_streams: None,
+            fallback_url: None,
             cover_small: Some("s".to_string()),
             cover_medium: Some("m".to_string()),
         }
@@ -5016,6 +5034,56 @@ mod tests {
         assert!(status_is_error(NO_CONNECTION_TEXT));
         assert!(status_is_error("error sending request"));
         assert!(!status_is_error(LOADING_MORE_TEXT));
+    }
+
+    #[test]
+    fn player_layout_fits_without_overlap() {
+        for window in [640.0_f32, 720.0, 1280.0, 1920.0] {
+            let content = egui::Rect::from_min_max(egui::pos2(PANEL_MARGIN_X, 0.0), egui::pos2(window - PANEL_MARGIN_X, PANEL_HEIGHT));
+            let l = player_layout(content);
+            let buttons = egui::Rect::from_center_size(l.buttons, egui::vec2(224.0, 42.0));
+            for r in [l.cover, l.text, l.seek, l.speaker, l.volume, buttons] {
+                assert!(content.contains_rect(r), "{window}: {r:?}");
+            }
+            assert!(l.cover.max.x < l.text.min.x && l.text.max.x < l.speaker.min.x && l.speaker.max.x < l.volume.min.x);
+            assert!(buttons.min.y > l.text.max.y && buttons.max.y < l.seek.min.y && buttons.min.x > l.cover.max.x);
+        }
+        let compact = player_layout(egui::Rect::from_min_max(egui::pos2(16.0, 0.0), egui::pos2(624.0, PANEL_HEIGHT)));
+        assert_eq!(compact.seek.width(), 500.0);
+        assert!(compact.text.width() >= 340.0);
+    }
+
+    #[test]
+    fn playlist_grid_adapts_and_stays_inside() {
+        assert_eq!(playlist_grid(50.0).0, 1);
+        assert_eq!(playlist_grid(600.0).0, 4);
+        assert_eq!(playlist_grid(1200.0).0, 8);
+        assert_eq!(playlist_grid(4000.0).0, GRID_MAX_COLUMNS);
+        for width in [300.0_f32, 455.0, 600.0, 601.5, 1200.0, 4000.0] {
+            let (columns, card) = playlist_grid(width);
+            let used = columns as f32 * card + (columns - 1) as f32 * GRID_GAP;
+            assert!(card >= GRID_MIN_CARD && (used - width).abs() < 0.01, "{width}: {columns} x {card}");
+        }
+    }
+
+    #[test]
+    fn filter_matches_artist_and_title_ignoring_case() {
+        let mut tracks: Vec<Track> = (1..=12).map(|i| live_track(i, None)).collect();
+        tracks[4].title = "\u{041F}\u{0415}\u{0421}\u{041D}\u{042F}".to_string();
+        assert_eq!(filter_indices(&tracks, "  ").len(), 12);
+        assert_eq!(filter_indices(&tracks, "t1"), vec![0, 9, 10, 11]);
+        assert_eq!(filter_indices(&tracks, "a - T2"), vec![1]);
+        assert_eq!(filter_indices(&tracks, " \u{043F}\u{0435}\u{0441}\u{043D}\u{044F} "), vec![4]);
+        assert!(filter_indices(&tracks, "zzz").is_empty());
+    }
+
+    #[test]
+    fn action_errors_never_show_method_or_code() {
+        let raw = "\u{041E}\u{0448}\u{0438}\u{0431}\u{043A}\u{0430} \u{0437}\u{0430}\u{043F}\u{0440}\u{043E}\u{0441}\u{0430}: audio.add: (500)";
+        assert_eq!(friendly_status(raw), LOAD_FAILED_TEXT);
+        assert_eq!(action_error_text(ADD_FAILED_TEXT, raw), ADD_FAILED_TEXT);
+        assert_eq!(action_error_text(DELETE_FAILED_TEXT, "error sending request"), NO_CONNECTION_TEXT);
+        assert!(status_is_error(ADD_FAILED_TEXT) && status_is_error(DELETE_FAILED_TEXT));
     }
 }
 
