@@ -1250,21 +1250,43 @@ impl RepeatMode {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum LoadErrorSource {
+enum LoadSource {
     Tracks,
     Playlists,
     PlaylistTracks,
     Search,
+    Recommendations,
     UserId,
 }
 
+/// Latest request id per source. Results and errors with an older id are stale and must be dropped.
+#[derive(Default)]
+struct RequestIds([u64; 6]);
+
+impl RequestIds {
+    fn begin(&mut self, source: LoadSource) -> u64 {
+        let id = &mut self.0[source as usize];
+        *id = id.wrapping_add(1);
+        *id
+    }
+
+    fn is_current(&self, source: LoadSource, request_id: u64) -> bool {
+        self.0[source as usize] == request_id
+    }
+
+    fn invalidate_all(&mut self) {
+        for id in &mut self.0 {
+            *id = id.wrapping_add(1);
+        }
+    }
+}
+
 enum UiEvent {
-    TracksLoaded { offset: usize, count: Option<u64>, items: Vec<Track> },
-    PlaylistsLoaded { offset: usize, count: Option<u64>, items: Vec<PlaylistView> },
-    PlaylistTracksLoaded { playlist_id: i64, owner_id: i64, offset: usize, count: Option<u64>, items: Vec<Track> },
+    TracksLoaded { request_id: u64, offset: usize, count: Option<u64>, items: Vec<Track> },
+    PlaylistsLoaded { request_id: u64, offset: usize, count: Option<u64>, items: Vec<PlaylistView> },
+    PlaylistTracksLoaded { request_id: u64, playlist_id: i64, owner_id: i64, offset: usize, count: Option<u64>, items: Vec<Track> },
     SearchLoaded { query: String, request_id: u64, offset: usize, count: Option<u64>, items: Vec<Track> },
     RecommendationsLoaded { request_id: u64, replace: bool, items: Vec<Track> },
-    RecommendationsError { request_id: u64, msg: String, auth: bool },
     AddDone { track_id: TrackId },
     AddError { track_id: TrackId, msg: String, auth: bool },
     DeleteDone { track_id: TrackId },
@@ -1277,8 +1299,8 @@ enum UiEvent {
     RestoredTrackUnavailable(String),
     RecentResolved { items: Vec<Track>, unavailable: Vec<TrackId>, network_failed: bool, halt: Option<String> },
     RecentClickResolved { tid: TrackId, result: Result<Track, String> },
-    MyUserId(i64),
-    LoadError { source: LoadErrorSource, msg: String, auth: bool },
+    MyUserId { request_id: u64, id: i64 },
+    LoadError { source: LoadSource, request_id: u64, msg: String, auth: bool },
     CoverLoaded { url: String, image: Option<egui::ColorImage>, dominant_color: Option<[u8; 3]> },
     UpdateAvailable(updater::UpdateInfo),
     UpdateCheckUpToDate,
@@ -1324,14 +1346,13 @@ struct GuiAppImpl {
     loading_search: bool,
     search_offset: usize,
     search_status: String,
-    search_request_id: u64,
+    requests: RequestIds,
 
     rec_tracks: Vec<Track>,
     rec_loaded_once: bool,
     rec_loading: bool,
     rec_status: String,
     rec_no_more: bool,
-    rec_request_id: u64,
     rec_waiting_next: bool,
     rec_empty_retries: u8,
     recent_resolving: bool,
@@ -1493,14 +1514,13 @@ impl GuiAppImpl {
             loading_search: false,
             search_offset: 0,
             search_status: String::new(),
-            search_request_id: 0,
+            requests: RequestIds::default(),
 
             rec_tracks: Vec::new(),
             rec_loaded_once: false,
             rec_loading: false,
             rec_status: String::new(),
             rec_no_more: false,
-            rec_request_id: 0,
             rec_waiting_next: false,
             rec_empty_retries: 0,
             recent_resolving: false,
@@ -1664,6 +1684,7 @@ impl GuiAppImpl {
         self.my_status.clear();
         let token = self.token.clone();
         let ua = self.ua.clone();
+        let request_id = self.requests.begin(LoadSource::Tracks);
         let offset = self.next_offset;
         let tx = self.ui_evt_tx.clone();
         let ctx = self.egui_ctx.clone();
@@ -1682,11 +1703,11 @@ impl GuiAppImpl {
                 Ok((resp.count, tracks))
             })();
             match res {
-                Ok((count, items)) => { let _ = tx.send(UiEvent::TracksLoaded { offset, count, items }); }
+                Ok((count, items)) => { let _ = tx.send(UiEvent::TracksLoaded { request_id, offset, count, items }); }
                 Err(e) => {
                     let auth = api::is_auth_error(&e);
                     let msg = api::sanitize_output(&format!("{e:#}"));
-                    let _ = tx.send(UiEvent::LoadError { source: LoadErrorSource::Tracks, msg, auth });
+                    let _ = tx.send(UiEvent::LoadError { source: LoadSource::Tracks, request_id, msg, auth });
                 }
             }
             ctx.request_repaint();
@@ -1704,6 +1725,7 @@ impl GuiAppImpl {
         self.playlists_status.clear();
         let token = self.token.clone();
         let ua = self.ua.clone();
+        let request_id = self.requests.begin(LoadSource::Playlists);
         let offset = self.playlists_offset;
         let tx = self.ui_evt_tx.clone();
         let ctx = self.egui_ctx.clone();
@@ -1726,11 +1748,11 @@ impl GuiAppImpl {
                 Ok((resp.count, playlists))
             })();
             match res {
-                Ok((count, items)) => { let _ = tx.send(UiEvent::PlaylistsLoaded { offset, count, items }); }
+                Ok((count, items)) => { let _ = tx.send(UiEvent::PlaylistsLoaded { request_id, offset, count, items }); }
                 Err(e) => {
                     let auth = api::is_auth_error(&e);
                     let msg = api::sanitize_output(&format!("{e:#}"));
-                    let _ = tx.send(UiEvent::LoadError { source: LoadErrorSource::Playlists, msg, auth });
+                    let _ = tx.send(UiEvent::LoadError { source: LoadSource::Playlists, request_id, msg, auth });
                 }
             }
             ctx.request_repaint();
@@ -1761,6 +1783,7 @@ impl GuiAppImpl {
         self.playlist_status.clear();
         let token = self.token.clone();
         let ua = self.ua.clone();
+        let request_id = self.requests.begin(LoadSource::PlaylistTracks);
         let offset = self.playlist_tracks_offset;
         let tx = self.ui_evt_tx.clone();
         let ctx = self.egui_ctx.clone();
@@ -1785,11 +1808,11 @@ impl GuiAppImpl {
                 Ok((resp.count, tracks))
             })();
             match res {
-                Ok((count, items)) => { let _ = tx.send(UiEvent::PlaylistTracksLoaded { playlist_id: pl.id, owner_id: pl.owner_id, offset, count, items }); }
+                Ok((count, items)) => { let _ = tx.send(UiEvent::PlaylistTracksLoaded { request_id, playlist_id: pl.id, owner_id: pl.owner_id, offset, count, items }); }
                 Err(e) => {
                     let auth = api::is_auth_error(&e);
                     let msg = api::sanitize_output(&format!("{e:#}"));
-                    let _ = tx.send(UiEvent::LoadError { source: LoadErrorSource::PlaylistTracks, msg, auth });
+                    let _ = tx.send(UiEvent::LoadError { source: LoadSource::PlaylistTracks, request_id, msg, auth });
                 }
             }
             ctx.request_repaint();
@@ -1804,7 +1827,7 @@ impl GuiAppImpl {
         self.search_offset = 0;
         self.loading_search = false;
         self.search_status.clear();
-        self.search_request_id = self.search_request_id.wrapping_add(1);
+        self.requests.begin(LoadSource::Search);
         if q.is_empty() {
             self.search_status = EMPTY_SEARCH_IDLE_SUB.to_string();
             return;
@@ -1826,7 +1849,7 @@ impl GuiAppImpl {
         let ua = self.ua.clone();
         let offset = self.search_offset;
         let query = self.search_query.clone();
-        let request_id = self.search_request_id;
+        let request_id = self.requests.begin(LoadSource::Search);
         let tx = self.ui_evt_tx.clone();
         let ctx = self.egui_ctx.clone();
         std::thread::spawn(move || {
@@ -1848,7 +1871,7 @@ impl GuiAppImpl {
                 Err(e) => {
                     let auth = api::is_auth_error(&e);
                     let msg = api::sanitize_output(&format!("{e:#}"));
-                    let _ = tx.send(UiEvent::LoadError { source: LoadErrorSource::Search, msg, auth });
+                    let _ = tx.send(UiEvent::LoadError { source: LoadSource::Search, request_id, msg, auth });
                 }
             }
             ctx.request_repaint();
@@ -1860,11 +1883,10 @@ impl GuiAppImpl {
         if !replace && self.rec_no_more { return; }
         self.rec_loading = true;
         self.rec_status.clear();
-        self.rec_request_id = self.rec_request_id.wrapping_add(1);
         if replace {
             self.rec_no_more = false;
         }
-        let request_id = self.rec_request_id;
+        let request_id = self.requests.begin(LoadSource::Recommendations);
         let target = self.rec_target.as_ref().map(|(t, _)| format!("{}_{}", t.owner_id, t.id));
         let token = self.token.clone();
         let ua = self.ua.clone();
@@ -1886,7 +1908,7 @@ impl GuiAppImpl {
                 Err(e) => {
                     let auth = api::is_auth_error(&e);
                     let msg = api::sanitize_output(&format!("{e:#}"));
-                    let _ = tx.send(UiEvent::RecommendationsError { request_id, msg, auth });
+                    let _ = tx.send(UiEvent::LoadError { source: LoadSource::Recommendations, request_id, msg, auth });
                 }
             }
             ctx.request_repaint();
@@ -1962,12 +1984,13 @@ impl GuiAppImpl {
         self.my_user_id = None;
         self.my_user_id_pending = false;
         self.my_user_id_failed = false;
+        self.requests.invalidate_all();
 
         self.tracks.clear(); self.tracks_version += 1; self.tracks_count = None; self.loading_tracks = false; self.next_offset = 0; self.my_status.clear();
         self.playlists.clear(); self.playlists_count = None; self.loading_playlists = false; self.playlists_offset = 0; self.playlists_status.clear();
         self.selected_playlist = None; self.playlist_tracks.clear(); self.playlist_tracks_count = None; self.loading_playlist_tracks = false; self.playlist_tracks_offset = 0; self.playlist_status.clear();
-        self.search_query.clear(); self.search_input.clear(); self.search_tracks.clear(); self.search_count = None; self.loading_search = false; self.search_offset = 0; self.search_status.clear(); self.search_request_id = 0;
-        self.rec_tracks.clear(); self.rec_loaded_once = false; self.rec_loading = false; self.rec_status.clear(); self.rec_no_more = false; self.rec_request_id = 0; self.rec_waiting_next = false; self.rec_empty_retries = 0; self.rec_target = None;
+        self.search_query.clear(); self.search_input.clear(); self.search_tracks.clear(); self.search_count = None; self.loading_search = false; self.search_offset = 0; self.search_status.clear();
+        self.rec_tracks.clear(); self.rec_loaded_once = false; self.rec_loading = false; self.rec_status.clear(); self.rec_no_more = false; self.rec_waiting_next = false; self.rec_empty_retries = 0; self.rec_target = None;
 
         self.queue.clear(); self.queue_source = QueueSource::MyMusic; self.queue_playlist = None; self.queue_search_query = None;
         self.clear_shuffle_round();
@@ -2825,8 +2848,7 @@ fn set_queue_for_my_music(&mut self) {
         self.request_tracks_load();
     }
 
-        fn append_recommendations(&mut self, request_id: u64, replace: bool, items: Vec<Track>) {
-        if request_id != self.rec_request_id { return; }
+        fn append_recommendations(&mut self, replace: bool, items: Vec<Track>) {
         self.rec_loading = false;
         self.rec_loaded_once = true;
         if replace {
@@ -2883,6 +2905,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
     fn ensure_my_user_id(&mut self) {
         if self.my_user_id.is_some() || self.my_user_id_pending || self.my_user_id_failed || !self.logged_in { return; }
         self.my_user_id_pending = true;
+        let request_id = self.requests.begin(LoadSource::UserId);
         let token = self.token.clone();
         let ua = self.ua.clone();
         let tx = self.ui_evt_tx.clone();
@@ -2895,11 +2918,11 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                 user.get("id").and_then(serde_json::Value::as_i64).ok_or_else(|| anyhow::anyhow!("users.get missing id"))
             })();
             match res {
-                Ok(id) => { let _ = tx.send(UiEvent::MyUserId(id)); }
+                Ok(id) => { let _ = tx.send(UiEvent::MyUserId { request_id, id }); }
                 Err(e) => {
                     let auth = api::is_auth_error(&e);
                     let msg = api::sanitize_output(&format!("{e:#}"));
-                    let _ = tx.send(UiEvent::LoadError { source: LoadErrorSource::UserId, msg, auth });
+                    let _ = tx.send(UiEvent::LoadError { source: LoadSource::UserId, request_id, msg, auth });
                 }
             }
             ctx.request_repaint();
@@ -2923,7 +2946,8 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
         }
         while let Ok(evt) = self.ui_evt_rx.try_recv() {
             match evt {
-                UiEvent::TracksLoaded { offset, count, items } => {
+                UiEvent::TracksLoaded { request_id, offset, count, items } => {
+                    if !self.requests.is_current(LoadSource::Tracks, request_id) { continue; }
                     if offset == self.next_offset {
                         let old_offset = self.next_offset;
                         let no_progress = items.is_empty();
@@ -2963,7 +2987,8 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                         }
                     }
                 }
-                UiEvent::PlaylistsLoaded { offset, count, items } => {
+                UiEvent::PlaylistsLoaded { request_id, offset, count, items } => {
+                    if !self.requests.is_current(LoadSource::Playlists, request_id) { continue; }
                     if offset == self.playlists_offset {
                         let added = items.len();
                         self.playlists_offset += added;
@@ -2981,7 +3006,8 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                         }
                     }
                 }
-                UiEvent::PlaylistTracksLoaded { playlist_id, owner_id, offset, count, items } => {
+                UiEvent::PlaylistTracksLoaded { request_id, playlist_id, owner_id, offset, count, items } => {
+                    if !self.requests.is_current(LoadSource::PlaylistTracks, request_id) { continue; }
                     let current = self.selected_playlist.and_then(|i| self.playlists.get(i)).map(|p| (p.owner_id, p.id));
                     if current == Some((owner_id, playlist_id)) && offset == self.playlist_tracks_offset {
                         let added = items.len();
@@ -2997,7 +3023,8 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     }
                 }
                 UiEvent::SearchLoaded { query, request_id, offset, count, items } => {
-                    if request_id == self.search_request_id && query == self.search_query && offset == self.search_offset {
+                    if !self.requests.is_current(LoadSource::Search, request_id) { continue; }
+                    if query == self.search_query && offset == self.search_offset {
                         let added = items.len();
                         self.search_offset += added;
                         self.search_tracks.extend(items);
@@ -3011,9 +3038,10 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     }
                 }
                 UiEvent::RecommendationsLoaded { request_id, replace, items } => {
+                    if !self.requests.is_current(LoadSource::Recommendations, request_id) { continue; }
                     let was_waiting_next = self.rec_waiting_next;
                     let cur = self.now_playing.as_ref().and_then(|np| np.track_id);
-                    self.append_recommendations(request_id, replace, items);
+                    self.append_recommendations(replace, items);
                     if was_waiting_next {
                         self.rec_waiting_next = false;
                         if self.queue_source == QueueSource::Recommendations {
@@ -3035,17 +3063,6 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                                 self.retry_recommendations_after_empty();
                             }
                         }
-                    }
-                }
-                UiEvent::RecommendationsError { request_id, msg, auth } => {
-                    if request_id != self.rec_request_id { continue; }
-                    self.rec_loading = false;
-                    self.rec_waiting_next = false;
-                    crate::log_status_error(&msg);
-                    if self.using_saved_credentials && auth {
-                        self.logout_to_login(Some(TOKEN_EXPIRED_TEXT.to_string()));
-                    } else {
-                        self.rec_status = action_error_text(LIST_LOAD_FAILED_TEXT, &msg);
                     }
                 }
                 UiEvent::CoverLoaded { url, image, dominant_color } => {
@@ -3214,39 +3231,46 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                         self.set_transient_status(action_error_text(DELETE_FAILED_TEXT, &msg), 6);
                     }
                 }
-                UiEvent::MyUserId(id) => {
+                UiEvent::MyUserId { request_id, id } => {
+                    if !self.requests.is_current(LoadSource::UserId, request_id) { continue; }
                     self.my_user_id = Some(id);
                     self.my_user_id_pending = false;
                     self.my_user_id_failed = false;
                 }
-                UiEvent::LoadError { source, msg, auth } => {
+                UiEvent::LoadError { source, request_id, msg, auth } => {
+                    if !self.requests.is_current(source, request_id) { continue; }
                     crate::log_status_error(&msg);
-                    if source != LoadErrorSource::UserId && self.using_saved_credentials && auth {
+                    if source != LoadSource::UserId && self.using_saved_credentials && auth {
                         self.logout_to_login(Some(TOKEN_EXPIRED_TEXT.to_string()));
                         continue;
                     }
                     let text = action_error_text(LIST_LOAD_FAILED_TEXT, &msg);
                     match source {
-                        LoadErrorSource::UserId => {
+                        LoadSource::UserId => {
                             self.my_user_id_pending = false;
                             self.my_user_id_failed = true;
                         }
-                        LoadErrorSource::Tracks => {
+                        LoadSource::Tracks => {
                             self.loading_tracks = false;
                             self.filter_autoload_stopped = true;
                             self.my_status = if self.my_filter.trim().is_empty() { text } else { FILTER_AUTOLOAD_ERROR_TEXT.to_string() };
                         }
-                        LoadErrorSource::Playlists => {
+                        LoadSource::Playlists => {
                             self.loading_playlists = false;
                             self.playlists_status = text;
                         }
-                        LoadErrorSource::PlaylistTracks => {
+                        LoadSource::PlaylistTracks => {
                             self.loading_playlist_tracks = false;
                             self.playlist_status = text;
                         }
-                        LoadErrorSource::Search => {
+                        LoadSource::Search => {
                             self.loading_search = false;
                             self.search_status = text;
+                        }
+                        LoadSource::Recommendations => {
+                            self.rec_loading = false;
+                            self.rec_waiting_next = false;
+                            self.rec_status = text;
                         }
                     }
                 }
@@ -4893,6 +4917,35 @@ impl eframe::App for GuiAppImpl {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stale_request_ids_are_rejected_per_source() {
+        let sources = [
+            LoadSource::Tracks,
+            LoadSource::Playlists,
+            LoadSource::PlaylistTracks,
+            LoadSource::Search,
+            LoadSource::Recommendations,
+            LoadSource::UserId,
+        ];
+        let mut ids = RequestIds::default();
+        let old = sources.map(|s| ids.begin(s));
+        for (i, source) in sources.into_iter().enumerate() {
+            let new = ids.begin(source);
+            assert!(!ids.is_current(source, old[i]));
+            assert!(ids.is_current(source, new));
+            for (j, other) in sources.into_iter().enumerate().skip(i + 1) {
+                assert!(ids.is_current(other, old[j]));
+            }
+        }
+        // After logout nothing in flight may be accepted, and ids must not repeat.
+        let in_flight = sources.map(|s| ids.begin(s));
+        ids.invalidate_all();
+        for (source, id) in sources.into_iter().zip(in_flight) {
+            assert!(!ids.is_current(source, id));
+            assert!(ids.begin(source) > id);
+        }
+    }
 
     #[test]
     fn every_load_error_stops_automatic_retry() {
