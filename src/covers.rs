@@ -3,7 +3,8 @@ use image::{GenericImageView, RgbaImage};
 use std::collections::{HashMap, VecDeque};
 use std::time::Duration;
 
-const COVER_MAX_DIM: u32 = 128;
+pub const COVER_ROW_DIM: u32 = 80;
+pub const COVER_CARD_DIM: u32 = 192;
 const COVER_TIMEOUT_SECS: u64 = 10;
 
 pub fn build_client(user_agent: &str) -> Option<reqwest::blocking::Client> {
@@ -74,7 +75,7 @@ pub fn compute_dominant_color_from_rgba(rgba: &RgbaImage) -> Option<[u8; 3]> {
     Some([r.round() as u8, g.round() as u8, b.round() as u8])
 }
 
-pub fn load_cover(client: &reqwest::blocking::Client, url: &str) -> Option<(egui::ColorImage, Option<[u8; 3]>)> {
+pub fn load_cover(client: &reqwest::blocking::Client, url: &str, max_dim: u32) -> Option<(egui::ColorImage, Option<[u8; 3]>)> {
     let response = client.get(url).send().ok()?;
     if !response.status().is_success() {
         return None;
@@ -85,8 +86,8 @@ pub fn load_cover(client: &reqwest::blocking::Client, url: &str) -> Option<(egui
     if width == 0 || height == 0 {
         return None;
     }
-    let decoded = if width > COVER_MAX_DIM || height > COVER_MAX_DIM {
-        decoded.resize(COVER_MAX_DIM, COVER_MAX_DIM, image::imageops::FilterType::Triangle)
+    let decoded = if width > max_dim || height > max_dim {
+        decoded.resize(max_dim, max_dim, image::imageops::FilterType::Triangle)
     } else {
         decoded
     };
@@ -136,6 +137,9 @@ impl CoverCache {
         let previous = self.slots.insert(url.to_string(), CoverSlot::Failed);
         if matches!(previous, Some(CoverSlot::Ready(_, _))) {
             self.ready_count = self.ready_count.saturating_sub(1);
+            if let Some(pos) = self.order.iter().position(|item| item == url) {
+                self.order.remove(pos);
+            }
         }
     }
 

@@ -1,7 +1,8 @@
-﻿pub const API_VERSION: &str = "5.207";
+pub const API_VERSION: &str = "5.207";
 pub const API_HOST: &str = "https://api.vk.ru/method/";
 pub const REQUEST_TIMEOUT_SECS: u64 = 20;
 pub const PLAY_MAX_BYTES: usize = 40 * 1024 * 1024;
+pub const MAX_RESPONSE_BYTES: u64 = 16 * 1024 * 1024;
 pub const DEFAULT_ANDROID_UA: &str = "VKAndroidApp/8.154-99999 (Android 12; SDK 32; arm64-v8a; Pixel 6; ru; 2960x1440)";
 // Authorize URL from HromasDev/vkord (Tauri VK player), verified for this project.
 pub const AUTH_URL: &str = "https://oauth.vk.com/authorize?client_id=6287487&scope=1073737727&redirect_uri=https://oauth.vk.com/blank.html&display=page&response_type=token";
@@ -69,7 +70,7 @@ pub struct Track {
     pub title: String,
     pub duration_secs: Option<u64>,
     pub url: Option<String>,
-    pub audio_streams: Option<Value>,
+    pub fallback_url: Option<String>,
     pub cover_small: Option<String>,
     pub cover_medium: Option<String>,
 }
@@ -89,7 +90,12 @@ impl Track {
             title: string_field(item, "title"),
             duration_secs: duration_secs(item, "duration"),
             url: item.get("url").and_then(Value::as_str).map(|s| s.to_string()),
-            audio_streams: item.get("audio_streams").cloned(),
+            fallback_url: item.get("audio_streams").and_then(Value::as_array).and_then(|streams| {
+                streams.iter()
+                    .filter(|s| s.get("type").and_then(Value::as_str) == Some("mp3"))
+                    .find_map(|s| s.get("url").and_then(Value::as_str).filter(|u| !u.is_empty()))
+                    .map(str::to_string)
+            }),
             cover_small: thumb.and_then(|t| thumb_url(t, &["photo_135", "photo_68", "photo_270"]))
                 .or_else(|| flat_url(item, "cover_small")),
             cover_medium: thumb.and_then(|t| thumb_url(t, &["photo_300", "photo_270", "photo_135"]))
@@ -150,11 +156,19 @@ fn flat_url(item: &Value, key: &str) -> Option<String> {
 }
 
 pub fn build_client(user_agent: &str) -> Result<reqwest::blocking::Client> {
-    reqwest::blocking::Client::builder()
+    static CLIENT: std::sync::Mutex<Option<(String, reqwest::blocking::Client)>> = std::sync::Mutex::new(None);
+    let mut guard = CLIENT.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((ua, client)) = guard.as_ref()
+        && ua == user_agent {
+            return Ok(client.clone());
+        }
+    let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
         .user_agent(user_agent)
         .build()
-        .context("\u{041d}\u{0435} \u{0443}\u{0434}\u{0430}\u{043b}\u{043e}\u{0441}\u{044c} \u{0441}\u{043e}\u{0437}\u{0434}\u{0430}\u{0442}\u{044c} HTTP-\u{043a}\u{043b}\u{0438}\u{0435}\u{043d}\u{0442}")
+        .context("\u{041d}\u{0435} \u{0443}\u{0434}\u{0430}\u{043b}\u{043e}\u{0441}\u{044c} \u{0441}\u{043e}\u{0437}\u{0434}\u{0430}\u{0442}\u{044c} HTTP-\u{043a}\u{043b}\u{0438}\u{0435}\u{043d}\u{0442}")?;
+    *guard = Some((user_agent.to_string(), client.clone()));
+    Ok(client)
 }
 
 pub fn vk_call<T: for<'de> Deserialize<'de>>(
@@ -172,13 +186,17 @@ pub fn vk_call<T: for<'de> Deserialize<'de>>(
     let response = send_with_retry(|| client.get(url.clone()))
         .with_context(|| format!("\u{041e}\u{0448}\u{0438}\u{0431}\u{043a}\u{0430} \u{0437}\u{0430}\u{043f}\u{0440}\u{043e}\u{0441}\u{0430}: {method}"))?;
     let status = response.status();
+    if !status.is_success() {
+        let code = status.as_u16();
+        return Err(anyhow!("\u{041e}\u{0448}\u{0438}\u{0431}\u{043a}\u{0430} \u{0437}\u{0430}\u{043f}\u{0440}\u{043e}\u{0441}\u{0430} (\u{043a}\u{043e}\u{0434} {code})"));
+    }
+    if response.content_length().map(|len| len > MAX_RESPONSE_BYTES).unwrap_or(false) {
+        return Err(anyhow!("\u{041e}\u{0448}\u{0438}\u{0431}\u{043a}\u{0430} \u{0437}\u{0430}\u{043f}\u{0440}\u{043e}\u{0441}\u{0430} (\u{0434}\u{0430}\u{043d}\u{043d}\u{044b}\u{0435})"));
+    }
     let body: Value = response
         .json()
         .map_err(map_reqwest_error)
         .with_context(|| format!("\u{041d}\u{0435} \u{0443}\u{0434}\u{0430}\u{043b}\u{043e}\u{0441}\u{044c} \u{0440}\u{0430}\u{0437}\u{043e}\u{0431}\u{0440}\u{0430}\u{0442}\u{044c} JSON: {method}"))?;
-    if !status.is_success() {
-        return Err(anyhow!("\u{041e}\u{0448}\u{0438}\u{0431}\u{043a}\u{0430} \u{0437}\u{0430}\u{043f}\u{0440}\u{043e}\u{0441}\u{0430} (\u{043a}\u{043e}\u{0434} {})", status.as_u16()));
-    }
     let parsed: VkResponse<T> = serde_json::from_value(body)
         .with_context(|| format!("\u{041d}\u{0435} \u{0443}\u{0434}\u{0430}\u{043b}\u{043e}\u{0441}\u{044c} \u{043f}\u{0440}\u{043e}\u{0447}\u{0438}\u{0442}\u{0430}\u{0442}\u{044c} \u{043e}\u{0442}\u{0432}\u{0435}\u{0442}: {method}"))?;
     if let Some(err) = parsed.error {
@@ -340,6 +358,16 @@ pub fn extract_access_token(input: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{extract_access_token, redact_urls, Track};
+
+    #[test]
+    fn track_keeps_only_the_first_mp3_fallback() {
+        let with = serde_json::json!({"id": 1, "owner_id": 2, "audio_streams": [
+            {"type": "hls", "url": "h"}, {"type": "mp3", "url": ""}, {"type": "mp3", "url": "m"}
+        ]});
+        assert_eq!(super::Track::from_value(&with).fallback_url.as_deref(), Some("m"));
+        let without = serde_json::json!({"id": 1, "owner_id": 2});
+        assert_eq!(super::Track::from_value(&without).fallback_url, None);
+    }
 
     #[test]
     fn parses_track_covers_from_album_thumb() {

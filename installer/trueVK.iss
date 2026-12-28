@@ -1,10 +1,11 @@
 #ifndef AppVersion
-#define AppVersion "0.4.7"
+#define AppVersion "0.5.1"
 #endif
 
 [Setup]
 AppName=trueVK
 AppVersion={#AppVersion}
+AppPublisher=bledniyxvi
 AppId={{BB379A13-E10B-42A6-A1B6-EE1CDE12401A}}
 DefaultDirName={localappdata}\Programs\trueVK
 DefaultGroupName=trueVK

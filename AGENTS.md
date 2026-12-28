@@ -2,6 +2,7 @@
 
 ## Project
 Small native Windows player for VK Music (Rust). Own VK account, music only. Meant to replace the browser while gaming (CS2): must be light on CPU and RAM. No Electron/Tauri/webview.
+Current version: 0.5.1 (source of truth: Cargo.toml). Package vkmusic, binary truevk, product name trueVK.
 Path: C:\dev\vkmusic. Shell: PowerShell on Windows 11. The user writes in Russian and is not a programmer: keep reports short, plain, no jargon walls.
 
 ## Hard rules
@@ -20,24 +21,24 @@ Path: C:\dev\vkmusic. Shell: PowerShell on Windows 11. The user writes in Russia
 - src/main.rs: entry point only. No CLI flags and no probe modes: any launch starts the GUI. Named WinAPI mutex guards a single instance; a second launch notifies the first over local TCP port 47613. Logs live in %APPDATA%\vkmusic and are trimmed at startup and every 200 writes.
 - src/api.rs: VK API client, Track model (owner_id, id, access_key, identity()), typed VkApiError, auth detection by error code 5/15, token extraction, output sanitizing. Track and Playlist carry optional cover_small / cover_medium URLs parsed from `album.thumb` (tracks) and `photo` (playlists): photo_135 -> photo_68 -> photo_270 for small, photo_300 -> photo_270 -> photo_135 for medium. Flat cover_small/cover_medium keys are also accepted when reading cache.json.
 - src/player.rs: asynchronous download + playback worker (rodio). Network download runs in its own cancellable thread, so Stop/Pause/Seek/next never wait for it. One dedicated preload worker coalesces preload requests. mpsc commands/events, generation counter against stale events, seekable decoder via SharedBytes, quadratic volume curve, 40 ms fades, output recovery by recreating the sink, SaveCurrent writes playing bytes to a chosen path.
-- src/covers.rs: RAM-only cover art loader. Two worker threads share an mpsc queue (dedup by URL via CoverCache), download with reqwest blocking, decode with image (jpeg/png) and convert to egui::ColorImage off the UI thread. CoverCache is an LRU of at most 90 ready TextureHandles with Loading/Ready/Failed slots; failed URLs are not retried. No disk cache, no temp files. Results return as UiEvent::CoverLoaded and only then request_repaint.
-- src/gui.rs: eframe/egui app: tabs, lists, bottom panel, queue logic, tray, hotkeys, context menu ("Похожие треки", "Сохранить MP3"). Track rows show a 36x36 cover, the bottom panel a 56x56 cover; themed placeholder while loading or when absent.
-- src/storage.rs: Credential Manager (keyring) for token+UA; %APPDATA%\vkmusic\settings.json for volume, last track, repeat/shuffle and window geometry; cache.json for track/playlist metadata (including cover URLs). Atomic settings write, corrupt file backed up as .json.bak. No secrets, no URLs in settings.json.
+- src/covers.rs: RAM-only cover art loader. Two worker threads share an mpsc queue (dedup by URL via CoverCache), download with reqwest blocking, decode with image (jpeg/png), downscale (80 px for list rows, 192 px for playlist cards and the bottom panel) and convert to egui::ColorImage off the UI thread. CoverCache is an LRU of at most 90 ready TextureHandles with Loading/Ready/Failed slots; failed URLs are not retried. No disk cache, no temp files. Results return as UiEvent::CoverLoaded and only then request_repaint.
+- src/gui.rs: eframe/egui app: tabs, lists, bottom panel, queue logic, tray, hotkeys, context menu ("Похожие треки", "Копировать название", "Сохранить MP3"), also available on the current track in the bottom panel. Track rows are 48 px with a 40x40 cover, the bottom panel shows a 62x62 cover; themed placeholder while loading or when absent. Playlists are a card grid virtualized by row (show_rows, at most 10 columns so visible covers fit the LRU). Pure tested geometry: player_layout, playlist_grid.
+- src/storage.rs: Credential Manager (keyring) for token+UA; %APPDATA%\vkmusic\settings.json for volume, last track, recent tracks (at most 20), repeat/shuffle and window geometry; cache.json for track/playlist metadata (including cover URLs). Settings and cache are written by a background thread. Atomic settings write, corrupt file backed up as .json.bak. No secrets, no URLs in settings.json.
 - src/theme.rs: color palette constants (BG/PANEL/SURFACE/TEXT/etc.), spacing/rounding and widget style, APP_NAME, and one-time embedded CJK font installation.
-- src/updater.rs: GitHub release self-updater (bledniyxvi/trueVK) via reqwest blocking: checks latest, downloads a matching asset, saves and launches it with the console hidden, Russian error prefixes.
+- src/updater.rs: GitHub release self-updater (bledniyxvi/trueVK) via reqwest blocking: checks latest, downloads a matching asset and checks its SHA-256 when GitHub provides a digest. Installed copy (unins000.exe present): saves the installer to temp and launches it. Portable copy: swaps the EXE and rolls back on error. Russian error prefixes.
 
 ## Architecture rules
 - App::logic runs on EVERY pass, including when the window is minimized/hidden (eframe logic-only branch). ALL non-drawing event handling lives there (handle_events: player events, Ended -> next track, media keys, tray events, network results, restore of last track). ui() only draws and reads input. Never move event handling back into ui().
 - Hotkey manager (global-hotkey) and tray icon (tray-icon) are created on the MAIN thread in the eframe app creator closure and kept alive in the App struct. Their handlers only forward a UiEvent and call ctx.request_repaint().
 - Queue is the list the playing track was started from (My Music, playlist, search, recommendations, filtered list). It is tied to track identity (owner_id + audio_id), never to list indexes. Prev/Next/autoplay skip tracks without url. Switching tabs or searching again does not change the queue. The playing-row highlight shows only in the list the track belongs to.
-- Stale network responses are dropped with a request id. At most one request in flight per list.
+- Stale network responses and errors are dropped with a request id (RequestIds in gui.rs, one counter per list). At most one request in flight per list.
 - Network work runs off the UI thread; results trigger request_repaint.
 - Close button (X) hides the window to the tray; "Выход" in the tray menu quits for real (stop player, drop tray icon, Close).
 - Volume: slider value is clamped 0.0..1.0 and saved as shown; the player receives slider.powf(2.0), so the low end is finer. Read-only percent label, slider only.
 - The completion monitor sleeps on a channel while paused/stopped and wakes only on commands or a 750 ms timeout while playing. Do not add polling loops.
 - Audio output failures and default-device changes are recovered by opening a new sink and seeking to the last position; the track must not silently die.
 - "Похожие треки" sets rec_target and loads recommendations with target_audio={owner_id}_{id}; the normal Recommendations refresh clears rec_target.
-- Hotkeys Space and Ctrl+Left/Right must not fire while a text field has focus.
+- Hotkeys Space, Enter, M and Left/Right (seek 5 s) must not fire while a text field has focus. Ctrl+F focuses the filter/search field on the My Music and Search tabs; Escape clears it or leaves an open playlist. Both work while a text field has focus.
 - Cover art is lazy: request only for visible rows and the current track. Do not start new cover requests while the window is hidden or minimized. Cover URLs are never logged and never written to settings.json (cache.json is allowed).
 
 ## VK facts (verified)
@@ -49,14 +50,15 @@ Path: C:\dev\vkmusic. Shell: PowerShell on Windows 11. The user writes in Russia
 - Cover art: track `album.thumb` and playlist `photo` objects with photo_68/135/270/300 are used as requested; not independently verified against VK docs.
 
 ## Dependencies (current)
-anyhow, eframe 0.37.0 (glow, default_fonts, clipboard), keyring 4.2.0 (v1, windows-native-keyring-store), reqwest 0.13.5 (blocking, json, rustls), rodio 0.23.0 (playback, mp3), serde, serde_json, global-hotkey 0.10.0, tray-icon 0.26.1 (pulls muda), image 0.25.10 (default-features = false; jpeg, png). No windows-sys.
+anyhow, eframe 0.37.0 (glow, default_fonts, clipboard), keyring 4.2.0 (v1, windows-native-keyring-store), reqwest 0.13.5 (blocking, json, rustls), rodio 0.23.0 (playback, mp3), serde 1.0.229 (derive), serde_json 1.0.154, sha2 0.11.1, global-hotkey 0.10.0, tray-icon 0.26.1 (pulls muda), image 0.25.10 (default-features = false; jpeg, png). Build dependency: winresource 0.1.34 (default-features = false). No direct windows-sys dependency.
 
 ## Stages
 Done: 1 CLI, 1.5 probes, 2a play from RAM, 3a GUI skeleton, 3b queue/volume/seek, UI layout, 3d saved login + volume, 3c playlists and search, add/remove music ("+" and "×" with confirmation), 3e recommendations tab, 4a media keys + last track, 4b tray, 4c single instance/shuffle/repeat/filter/tray tooltip, 5 async cancellable player + code-based auth errors + reliable single instance + tests, 6 sound polish (volume curve, fades, device recovery), similar tracks, save MP3, log/monitor/font optimizations, VK track and playlist cover art (RAM-only LRU), final polish: filter hint fixed, track counter pluralization, track row reorder (number/cover/title), Log out → Russian, +/× alignment, console hidden in release.
-Next: window/tray/exe icon, CS2 resource measurement.
+Also done: window/tray/exe icon, self-updater, Recent tab, repository docs and CI (.github/workflows/ci.yml).
+Next: CS2 resource measurement.
 
 ## Diagnostics
-VKMUSIC_FPS=1 prints "passes: N, frames: M, logic: K" to stderr every 10 s. Idle target: about 10 passes per 10 s. Resource targets: about 0% CPU while playing/idle, RAM soft target under 150 MB.
+VKMUSIC_FPS=1 prints "passes: N, frames: M, logic: K" to %APPDATA%\vkmusic\fps.log every 10 s. Idle target: about 10 passes per 10 s. Resource targets: about 0% CPU while playing/idle, RAM soft target under 150 MB.
 
 ## Known and accepted
 - Cyrillic shows as ????? in some console output (encoding only).

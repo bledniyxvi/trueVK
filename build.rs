@@ -12,7 +12,9 @@ fn main() {
         .set_icon("assets/icon.ico")
         .set("ProductName", "trueVK")
         .set("FileDescription", "trueVK")
-        .set("OriginalFilename", "truevk.exe");
+        .set("OriginalFilename", "truevk.exe")
+        .set("CompanyName", "bledniyxvi")
+        .set("LegalCopyright", "Copyright (c) bledniyxvi");
 
     if let Err(error) = resource.compile() {
         panic!("failed to compile Windows resources: {error}");
