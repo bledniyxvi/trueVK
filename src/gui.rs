@@ -1447,13 +1447,14 @@ impl GuiAppImpl {
         let shuffle = storage::load_shuffle();
         let (cover_tx, cover_rx) = std::sync::mpsc::channel::<(String, u32)>();
         let cover_rx = Arc::new(Mutex::new(cover_rx));
+        let cover_client = covers::build_client(&ua_val);
         for _ in 0..2 {
             let cover_rx = cover_rx.clone();
             let cover_events = ui_evt_tx.clone();
             let cover_ctx = egui_ctx.clone();
-            let cover_ua = ua_val.clone();
+            let cover_client = cover_client.clone();
             std::thread::spawn(move || {
-                let Some(client) = covers::build_client(&cover_ua) else { return; };
+                let Some(client) = cover_client else { return; };
                 loop {
                     let (url, max_dim) = match cover_rx.lock() {
                         Ok(guard) => match guard.recv() {
@@ -2961,7 +2962,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             self.persist_window_geometry(ctx);
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
-            self.window_hidden = true;
+            self.on_window_hidden();
         }
         while let Ok(evt) = self.ui_evt_rx.try_recv() {
             match evt {
@@ -3147,7 +3148,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                         self.window_hidden = false;
                     } else {
                         ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
-                        self.window_hidden = true;
+                        self.on_window_hidden();
                     }
                 }
                 UiEvent::TrayClick(_, _) => {}
@@ -3630,6 +3631,12 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             QueueSource::Recommendations => self.rec_tracks.get(i),
             QueueSource::Recent => self.recent_tracks.get(i),
         }
+    }
+
+    fn on_window_hidden(&mut self) {
+        self.window_hidden = true;
+        self.cover_cache.drop_ready();
+        crate::trim_working_set();
     }
 
     fn request_cover(&mut self, url: Option<&str>, max_dim: u32) {

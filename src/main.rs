@@ -270,3 +270,22 @@ mod single_instance {
         State::Unavailable
     }
 }
+
+#[cfg(windows)]
+pub(crate) fn trim_working_set() {
+    use std::ffi::c_void;
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetCurrentProcess() -> *mut c_void;
+        fn SetProcessWorkingSetSize(process: *mut c_void, min: usize, max: usize) -> i32;
+    }
+
+    // (usize::MAX, usize::MAX) asks Windows to empty the working set.
+    unsafe {
+        SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX);
+    }
+}
+
+#[cfg(not(windows))]
+pub(crate) fn trim_working_set() {}

@@ -127,6 +127,12 @@ impl CoverCache {
         !self.slots.contains_key(url)
     }
 
+    pub fn drop_ready(&mut self) {
+        self.slots.retain(|_, slot| !matches!(slot, CoverSlot::Ready(_, _)));
+        self.order.clear();
+        self.ready_count = 0;
+    }
+
     pub fn mark_loading(&mut self, url: &str) {
         if !self.slots.contains_key(url) {
             self.slots.insert(url.to_string(), CoverSlot::Loading);
@@ -220,5 +226,19 @@ mod tests {
         let color = compute_dominant_color_from_rgba(&RgbaImage::from_pixel(8, 8, Rgba([210, 245, 252, 255])))
             .expect("pastel image should have a dominant color");
         assert!(color[2] > color[0]);
+    }
+
+    #[test]
+    fn drop_ready_keeps_loading_and_failed() {
+        let ctx = eframe::egui::Context::default();
+        let mut cache = super::CoverCache::new(2);
+        let image = eframe::egui::ColorImage::filled([1, 1], eframe::egui::Color32::BLACK);
+        cache.insert_ready("ready".to_string(), ctx.load_texture("t", image, Default::default()), None);
+        cache.mark_loading("loading");
+        cache.mark_failed("failed");
+        cache.drop_ready();
+        assert!(cache.needs_request("ready"));
+        assert!(!cache.needs_request("loading"));
+        assert!(!cache.needs_request("failed"));
     }
 }
