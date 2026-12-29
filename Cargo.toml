@@ -1,6 +1,6 @@
 [package]
 name = "vkmusic"
-version = "0.5.1"
+version = "0.5.2"
 edition = "2024"
 authors = ["bledniyxvi"]
 description = "Lightweight native VK Music player for Windows"
@@ -33,5 +33,5 @@ image = { version = "0.25.10", default-features = false, features = ["jpeg", "pn
 [profile.release]
 lto = "fat"
 codegen-units = 1
-opt-level = 3
+opt-level = "s"
 strip = true

@@ -2,7 +2,7 @@
 
 ## Project
 Small native Windows player for VK Music (Rust). Own VK account, music only. Meant to replace the browser while gaming (CS2): must be light on CPU and RAM. No Electron/Tauri/webview.
-Current version: 0.5.1 (source of truth: Cargo.toml). Package vkmusic, binary truevk, product name trueVK.
+Current version: 0.5.2 (source of truth: Cargo.toml). Package vkmusic, binary truevk, product name trueVK.
 Path: C:\dev\vkmusic. Shell: PowerShell on Windows 11. The user writes in Russian and is not a programmer: keep reports short, plain, no jargon walls.
 
 ## Hard rules

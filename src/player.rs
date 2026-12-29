@@ -52,6 +52,7 @@ enum WorkerMsg {
     OutputStalled {
         generation: u64,
         position_secs: u64,
+        drained: bool,
     },
 }
 
@@ -96,6 +97,8 @@ struct MonitorFlags {
     stop_flag: Arc<AtomicBool>,
     seeking: Arc<AtomicBool>,
     paused_flag: Arc<AtomicBool>,
+    // Added to get_pos(): a source built with skip_duration reports time from zero.
+    offset_secs: Arc<AtomicU64>,
 }
 
 struct TrackAudio {
@@ -115,6 +118,7 @@ struct PlayingState {
     stop_flag: Arc<AtomicBool>,
     seeking: Arc<AtomicBool>,
     paused_flag: Arc<AtomicBool>,
+    offset_secs: Arc<AtomicU64>,
     wake_tx: Sender<()>,
     monitor: Option<thread::JoinHandle<()>>,
     bytes: Arc<Vec<u8>>,
@@ -150,6 +154,7 @@ fn worker_loop(
         current_generation: Arc::clone(&current_generation),
     };
     let mut download_task: Option<DownloadTask> = None;
+    let mut last_drain: Option<(u64, u64)> = None;
     let (preload_tx, preload_rx) = mpsc::channel::<(u64, Track)>();
     spawn_preload_worker(
         client.clone(),
@@ -184,7 +189,7 @@ fn worker_loop(
                 }
                 continue;
             }
-            WorkerMsg::OutputStalled { generation, position_secs } => {
+            WorkerMsg::OutputStalled { generation, position_secs, drained } => {
                 if current_generation.load(Ordering::Relaxed) != generation {
                     continue;
                 }
@@ -192,6 +197,16 @@ fn worker_loop(
                 if s.paused {
                     state = Some(s);
                     continue;
+                }
+                if drained {
+                    // The data ends before the declared duration: recovering again would loop forever.
+                    let repeated = last_drain.is_some_and(|(g, p)| g == generation && position_secs <= p + 1);
+                    last_drain = Some((generation, position_secs));
+                    if repeated {
+                        s.stop();
+                        send_evt(&evt_tx, &ctx, PlayerEvent::Ended { generation });
+                        continue;
+                    }
                 }
                 let audio = TrackAudio {
                     bytes: Arc::clone(&s.bytes),
@@ -213,6 +228,7 @@ fn worker_loop(
                     task.cancel.store(true, Ordering::Relaxed);
                 }
                 current_generation.fetch_add(1, Ordering::Relaxed);
+                preload_req.fetch_add(1, Ordering::Relaxed);
                 *preload_slot.lock().unwrap_or_else(|e| e.into_inner()) = None;
                 if let Some(s) = state.take() {
                     if !s.paused {
@@ -227,6 +243,7 @@ fn worker_loop(
                     task.cancel.store(true, Ordering::Relaxed);
                 }
                 current_generation.fetch_add(1, Ordering::Relaxed);
+                preload_req.fetch_add(1, Ordering::Relaxed);
                 *preload_slot.lock().unwrap_or_else(|e| e.into_inner()) = None;
                 if let Some(s) = state.take() {
                     if !s.paused {
@@ -263,7 +280,10 @@ fn worker_loop(
                     let target = Duration::from_secs(sec);
                     s.seeking.store(true, Ordering::Relaxed);
                     let pos = match s.player.try_seek(target) {
-                        Ok(()) => target,
+                        Ok(()) => {
+                            s.offset_secs.store(0, Ordering::Relaxed);
+                            target
+                        }
                         Err(_) => {
                             crate::log_status_error("try_seek failed");
                             let decoder = match make_decoder(Arc::clone(&s.bytes)) {
@@ -276,6 +296,7 @@ fn worker_loop(
                             };
                             let source = decoder.skip_duration(target);
                             s.player.clear();
+                            s.offset_secs.store(sec, Ordering::Relaxed);
                             s.player.append(source);
                             if s.paused {
                                 s.player.pause();
@@ -309,7 +330,7 @@ fn worker_loop(
                             PlayerEvent::Resumed {
                                 artist: s.artist.clone(),
                                 title: s.title.clone(),
-                                position_secs: s.player.get_pos().as_secs(),
+                                position_secs: position(&s.player, &s.offset_secs).as_secs(),
                                 duration_secs: s.duration_secs,
                             },
                         );
@@ -326,7 +347,7 @@ fn worker_loop(
                             PlayerEvent::Paused {
                                 artist: s.artist.clone(),
                                 title: s.title.clone(),
-                                position_secs: s.player.get_pos().as_secs(),
+                                position_secs: position(&s.player, &s.offset_secs).as_secs(),
                                 duration_secs: s.duration_secs,
                             },
                         );
@@ -349,7 +370,10 @@ fn worker_loop(
                             *slot = None;
                             Some(bytes)
                         }
-                        _ => None,
+                        _ => {
+                            *slot = None;
+                            None
+                        }
                     }
                 };
                 let generation = current_generation.fetch_add(1, Ordering::Relaxed) + 1;
@@ -404,6 +428,10 @@ fn worker_loop(
             }
         }
     }
+}
+
+fn position(player: &Player, offset_secs: &AtomicU64) -> Duration {
+    Duration::from_secs(offset_secs.load(Ordering::Relaxed)) + player.get_pos()
 }
 
 fn effective_volume(volume: f32) -> f32 {
@@ -473,7 +501,7 @@ fn play_bytes(
     fade_in(&player, effective_volume(volume));
 
     let audio = TrackAudio { bytes, artist: track.artist, title: track.title, duration_secs };
-    Ok(start_playing(stream, player, audio, links, generation))
+    Ok(start_playing(stream, player, audio, links, generation, 0))
 }
 
 fn start_playing(
@@ -482,8 +510,10 @@ fn start_playing(
     audio: TrackAudio,
     links: &WorkerLinks,
     generation: u64,
+    offset_secs: u64,
 ) -> PlayingState {
     let flags = MonitorFlags::default();
+    flags.offset_secs.store(offset_secs, Ordering::Relaxed);
     let (wake_tx, wake_rx) = mpsc::channel::<()>();
     let monitor = spawn_monitor(
         Arc::clone(&player),
@@ -504,6 +534,7 @@ fn start_playing(
         stop_flag: flags.stop_flag,
         seeking: flags.seeking,
         paused_flag: flags.paused_flag,
+        offset_secs: flags.offset_secs,
         wake_tx,
         monitor: Some(monitor),
         bytes: audio.bytes,
@@ -520,9 +551,14 @@ fn recover_output(
     let stream = open_default_sink()?;
     let player = Arc::new(Player::connect_new(stream.mixer()));
     player.set_volume(0.0);
-    let decoder = make_decoder(Arc::clone(&audio.bytes))?;
-    let source = decoder.skip_duration(Duration::from_secs(position_secs));
-    player.append(source);
+    let mut decoder = make_decoder(Arc::clone(&audio.bytes))?;
+    let target = Duration::from_secs(position_secs);
+    // Seek the decoder itself: skip_duration would shift every later try_seek by the skipped time.
+    if decoder.try_seek(target).is_ok() {
+        player.append(decoder);
+    } else {
+        player.append(decoder.skip_duration(target));
+    }
     player.play();
     fade_in(&player, effective_volume(volume));
 
@@ -537,7 +573,7 @@ fn recover_output(
         },
     );
 
-    Ok(start_playing(stream, player, audio, links, generation))
+    Ok(start_playing(stream, player, audio, links, generation, position_secs))
 }
 
 
@@ -580,10 +616,10 @@ fn spawn_monitor(
     duration_secs: Option<u64>,
     links: WorkerLinks,
 ) -> thread::JoinHandle<()> {
-    let MonitorFlags { stop_flag, seeking, paused_flag } = flags;
+    let MonitorFlags { stop_flag, seeking, paused_flag, offset_secs } = flags;
     let WorkerLinks { evt_tx, msg_tx, ctx, current_generation } = links;
     thread::spawn(move || {
-        let mut last_pos = player.get_pos();
+        let mut last_pos = position(&player, &offset_secs);
         let mut stall_ticks = 0u32;
         loop {
             if stop_flag.load(Ordering::Relaxed) || current_generation.load(Ordering::Relaxed) != generation {
@@ -593,13 +629,13 @@ fn spawn_monitor(
                 if wake_rx.recv().is_err() {
                     break;
                 }
-                last_pos = player.get_pos();
+                last_pos = position(&player, &offset_secs);
                 stall_ticks = 0;
                 continue;
             }
             match wake_rx.recv_timeout(Duration::from_millis(750)) {
                 Ok(()) => {
-                    last_pos = player.get_pos();
+                    last_pos = position(&player, &offset_secs);
                     stall_ticks = 0;
                     continue;
                 }
@@ -610,7 +646,7 @@ fn spawn_monitor(
                 break;
             }
             if seeking.load(Ordering::Relaxed) {
-                last_pos = player.get_pos();
+                last_pos = position(&player, &offset_secs);
                 stall_ticks = 0;
                 continue;
             }
@@ -618,21 +654,21 @@ fn spawn_monitor(
                 continue;
             }
             if player.empty() {
-                let pos = player.get_pos();
+                let pos = position(&player, &offset_secs);
                 let ended = duration_secs.map(|d| pos.as_secs() + 2 >= d).unwrap_or(true);
                 if ended {
                     let _ = evt_tx.send(PlayerEvent::Ended { generation });
                     ctx.request_repaint();
                 } else {
-                    let _ = msg_tx.send(WorkerMsg::OutputStalled { generation, position_secs: pos.as_secs() });
+                    let _ = msg_tx.send(WorkerMsg::OutputStalled { generation, position_secs: pos.as_secs(), drained: true });
                 }
                 break;
             }
-            let pos = player.get_pos();
+            let pos = position(&player, &offset_secs);
             if pos == last_pos && pos.as_secs() > 1 {
                 stall_ticks += 1;
                 if stall_ticks >= 3 {
-                    let _ = msg_tx.send(WorkerMsg::OutputStalled { generation, position_secs: pos.as_secs() });
+                    let _ = msg_tx.send(WorkerMsg::OutputStalled { generation, position_secs: pos.as_secs(), drained: false });
                     break;
                 }
             } else {
@@ -670,10 +706,11 @@ fn select_play_url(client: &reqwest::blocking::Client, track: &Track) -> Result<
         .ok_or_else(|| anyhow!("\u{041d}\u{0435}\u{0442} \u{0434}\u{043e}\u{0441}\u{0442}\u{0443}\u{043f}\u{043d}\u{043e}\u{0433}\u{043e} mp3"))?;
     match probe_first_bytes(client, main_url) {
         Ok(bytes) if is_mp3_bytes(&bytes) => Ok(main_url.to_string()),
-        Ok(_) | Err(_) => track
+        Ok(_) => track
             .fallback_url
             .clone()
             .ok_or_else(|| anyhow!("\u{041d}\u{0435}\u{0442} \u{0434}\u{043e}\u{0441}\u{0442}\u{0443}\u{043f}\u{043d}\u{043e}\u{0433}\u{043e} mp3")),
+        Err(e) => track.fallback_url.clone().ok_or(e),
     }
 }
 

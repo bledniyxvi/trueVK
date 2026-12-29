@@ -1447,13 +1447,14 @@ impl GuiAppImpl {
         let shuffle = storage::load_shuffle();
         let (cover_tx, cover_rx) = std::sync::mpsc::channel::<(String, u32)>();
         let cover_rx = Arc::new(Mutex::new(cover_rx));
+        let cover_client = covers::build_client(&ua_val);
         for _ in 0..2 {
             let cover_rx = cover_rx.clone();
             let cover_events = ui_evt_tx.clone();
             let cover_ctx = egui_ctx.clone();
-            let cover_ua = ua_val.clone();
+            let cover_client = cover_client.clone();
             std::thread::spawn(move || {
-                let Some(client) = covers::build_client(&cover_ua) else { return; };
+                let Some(client) = cover_client else { return; };
                 loop {
                     let (url, max_dim) = match cover_rx.lock() {
                         Ok(guard) => match guard.recv() {
@@ -2001,6 +2002,7 @@ impl GuiAppImpl {
         self.now_playing = None;
         self.restored_track = None;
         self.restored_track_pending = false;
+        self.recent_click_inflight = None;
         self.pending_play_track_id = None;
         self.selected_index = None;
         self.seek_drag = None;
@@ -2090,6 +2092,7 @@ fn set_queue_for_my_music(&mut self) {
         if self.recent_click_inflight == Some(tid) { return; }
         if !self.logged_in || self.token.trim().is_empty() { return; }
         self.recent_click_inflight = Some(tid);
+        self.restored_track_pending = false;
         self.status = RECENT_LOADING_TEXT.to_string();
         self.status_expires_at = None;
         let token = self.token.clone();
@@ -2192,6 +2195,7 @@ fn set_queue_for_my_music(&mut self) {
             QueueSource::Recommendations => self.set_queue_for_recommendations(),
             QueueSource::Recent => self.set_queue_for_recent(),
         }
+        self.cancel_pending_resolves();
         self.selected_index = Some(index);
         self.rec_empty_retries = 0;
         let tid = TrackId::from_track(&track);
@@ -2202,10 +2206,17 @@ fn set_queue_for_my_music(&mut self) {
         let _ = self.cmd_tx.send(PlayerCmd::PlayTrack { track });
     }
 
+    fn cancel_pending_resolves(&mut self) {
+        let restore = std::mem::take(&mut self.restored_track_pending);
+        let recent = self.recent_click_inflight.take().is_some();
+        if restore || recent { self.clear_status(); }
+    }
+
     fn play_track_id(&mut self, track_id: TrackId) {
         let Some(pos) = self.queue.iter().position(|t| TrackId::from_track(t) == track_id) else { return; };
         let track = self.queue[pos].clone();
         if !track.is_playable() { return; }
+        self.cancel_pending_resolves();
         self.rec_empty_retries = 0;
         self.pending_play_track_id = Some(track_id);
         self.set_now_playing_loading(&track.artist, &track.title, track.duration_secs, track_id);
@@ -2432,7 +2443,7 @@ fn set_queue_for_my_music(&mut self) {
             Tab::Playlists => {
                 if self.selected_playlist.is_some() {
                     let idx = self.selected_index.or_else(|| {
-                        let is_current = self.queue_source == QueueSource::Playlist && self.queue_playlist == self.selected_playlist.as_ref().map(|i| { let p=&self.playlists[*i]; (p.owner_id,p.id) });
+                        let is_current = self.queue_source == QueueSource::Playlist && self.queue_playlist == self.selected_playlist.and_then(|i| self.playlists.get(i)).map(|p| (p.owner_id,p.id));
                         if is_current { self.now_playing.as_ref().and_then(|np| np.track_id).and_then(|tid| self.playlist_tracks.iter().position(|t| TrackId::from_track(t) == tid)) } else { None }
                     })?;
                     Some((QueueSource::Playlist, idx))
@@ -2884,8 +2895,17 @@ fn set_queue_for_my_music(&mut self) {
         }
     }
 fn remove_track_locally(&mut self, track_id: TrackId) {
+        let before = self.tracks.len();
         self.tracks.retain(|t| TrackId::from_track(t) != track_id);
         self.tracks_version += 1;
+        if self.tracks.len() < before && self.next_offset > 0 {
+            // The server list shifted up by one; an in-flight page was asked with the old offset.
+            self.next_offset -= 1;
+            if self.loading_tracks {
+                self.requests.begin(LoadSource::Tracks);
+                self.loading_tracks = false;
+            }
+        }
         if let Some(c) = self.tracks_count.as_mut() {
             *c = c.saturating_sub(1);
         }
@@ -2942,7 +2962,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             self.persist_window_geometry(ctx);
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
-            self.window_hidden = true;
+            self.on_window_hidden();
         }
         while let Ok(evt) = self.ui_evt_rx.try_recv() {
             match evt {
@@ -2993,7 +3013,9 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                         let added = items.len();
                         self.playlists_offset += added;
                         if offset == 0 {
+                            let open = self.selected_playlist.and_then(|i| self.playlists.get(i)).map(|p| (p.owner_id, p.id));
                             self.playlists = items;
+                            self.selected_playlist = open.and_then(|key| self.playlists.iter().position(|p| (p.owner_id, p.id) == key));
                         } else {
                             self.playlists.extend(items);
                         }
@@ -3126,7 +3148,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                         self.window_hidden = false;
                     } else {
                         ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
-                        self.window_hidden = true;
+                        self.on_window_hidden();
                     }
                 }
                 UiEvent::TrayClick(_, _) => {}
@@ -3156,7 +3178,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     self.window_hidden = false;
                 }
                 UiEvent::RestoredTrackResolved { track } => {
-                    self.restored_track_pending = false;
+                    if !std::mem::take(&mut self.restored_track_pending) { continue; }
                     self.clear_status();
                     self.restored_track = Some(track.clone());
                     self.set_queue_for_my_music();
@@ -3166,7 +3188,7 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     let _ = self.cmd_tx.send(PlayerCmd::PlayTrack { track });
                 }
                 UiEvent::RestoredTrackUnavailable(msg) => {
-                    self.restored_track_pending = false;
+                    if !std::mem::take(&mut self.restored_track_pending) { continue; }
                     self.restored_track = None;
                     crate::log_status_error(&msg);
                     self.status = msg;
@@ -3184,6 +3206,13 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
                     }
                 }
                 UiEvent::RecentClickResolved { tid, result } => {
+                    if self.recent_click_inflight != Some(tid) {
+                        // The user picked something else or logged out: keep the data, do not play.
+                        if let Ok(track) = result && track.is_playable() {
+                            merge_resolved_recent(&mut self.recent_tracks, std::slice::from_ref(&track));
+                        }
+                        continue;
+                    }
                     self.recent_click_inflight = None;
                     match result {
                         Ok(track) if track.is_playable() => {
@@ -3602,6 +3631,12 @@ fn remove_track_locally(&mut self, track_id: TrackId) {
             QueueSource::Recommendations => self.rec_tracks.get(i),
             QueueSource::Recent => self.recent_tracks.get(i),
         }
+    }
+
+    fn on_window_hidden(&mut self) {
+        self.window_hidden = true;
+        self.cover_cache.drop_ready();
+        crate::trim_working_set();
     }
 
     fn request_cover(&mut self, url: Option<&str>, max_dim: u32) {
